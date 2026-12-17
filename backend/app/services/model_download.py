@@ -11,6 +11,7 @@ from pathlib import Path
 import httpx
 
 from ..store import atomic, require
+from . import engine_registry as reg
 
 INDEXES = {
     "torch": {
@@ -29,19 +30,22 @@ PYTHON_MIRRORS = {
     "global": None,
     "cn": "https://registry.npmmirror.com/-/binary/python-build-standalone",
 }
-PROBES = {
-    "torch": ("/torch/", b"torch-2.9.1+cu128-cp312-cp312"),
-    "pypi": ("/soundfile/", b"soundfile-0.14.0"),
-}
 
 
 def probe_marker(spec, channel):
-    suffix, marker = PROBES[channel]
-    if channel == "torch" and spec.get("variants"):
-        v = spec["variants"][0]
+    v = reg.variant(spec["engine_id"])
+    require(v, "此平台没有匹配的安装清单", 409)
+    tag = "win_amd64" if v["platform"] == "win32" else "manylinux_2_28_x86_64"
+    if channel == "torch":
         cp = "cp" + "".join(v["python"].split(".")[:2])
-        marker = f"torch-{v['torch']}-{cp}-{cp}".encode()
-    return suffix, marker
+        return "/torch/", f"torch-{v['torch']}-{cp}-{cp}-{tag}.whl".encode()
+    lock = reg.REGISTRY / v["locks"]["pypi"]["path"]
+    version = next(
+        line.split("==")[1].split()[0]
+        for line in lock.read_text().splitlines()
+        if line.startswith("soundfile==")
+    )
+    return "/soundfile/", f"soundfile-{version}-py2.py3-none-{tag}.whl".encode()
 
 
 class Paused(Exception):
@@ -56,6 +60,17 @@ def sources(urls, mode, preferred=None):
     return sorted(
         (k for k in urls if mode in ("auto", k)), key=lambda k: k != preferred
     )
+
+
+def candidates(urls, mode, preferred=None):
+    """Rank only the hosts actually serving this file, within forced sources."""
+    choices = [(key, url) for key in sources(urls, mode) for url in url_list(urls[key])]
+    if isinstance(preferred, list):
+        order = {host: i for i, host in enumerate(preferred)}
+        choices.sort(key=lambda pair: order.get(httpx.URL(pair[1]).host, len(order)))
+    else:
+        choices.sort(key=lambda pair: pair[0] != preferred)
+    return choices
 
 
 def client(proxy=None):
@@ -76,68 +91,83 @@ def client(proxy=None):
     )
 
 
-async def probe(spec, mirror="auto", proxy=None):
-    async def check(http, channel, group, url, marker):
-        start = time.monotonic()
-        reason = "目标版本不可用"
-        try:
-            async with asyncio.timeout(3):
-                headers = {} if marker else {"Range": "bytes=0-511"}
-                async with http.stream("GET", url, headers=headers) as response:
-                    response.raise_for_status()
-                    buf = bytearray()
-                    async for chunk in response.aiter_bytes(2048):
-                        buf.extend(chunk)
-                        if (
-                            not marker
-                            or len(buf) > 2**20
-                            or marker in buf.replace(b"%2B", b"+").replace(b"%2b", b"+")
-                        ):
-                            break
-                    if marker:
-                        ok = marker in buf.replace(b"%2B", b"+").replace(b"%2b", b"+")
-                    else:
-                        ok = (
-                            bool(buf)
-                            and "html"
-                            not in response.headers.get("content-type", "").lower()
-                            and not buf.lstrip().startswith(b"<")
-                        )
-                    if ok:
-                        reason = None
-        except TimeoutError:
-            reason = "探测超时"
-        except httpx.HTTPError:
-            reason = "连接失败或文件不可用"
-        return dict(
-            channel=channel,
-            source=group,
-            latency_ms=round(1000 * (time.monotonic() - start)),
-            error=reason,
-        )
+async def check_source(http, channel, group, position, url, marker):
+    start = time.monotonic()
+    reason = "目标版本不可用"
+    try:
+        async with asyncio.timeout(3):
+            headers = {} if marker else {"Range": "bytes=0-511"}
+            async with http.stream("GET", url, headers=headers) as response:
+                response.raise_for_status()
+                buf = bytearray()
+                async for chunk in response.aiter_bytes(2048):
+                    buf.extend(chunk)
+                    if (
+                        not marker
+                        or len(buf) > 2**20
+                        or marker in buf.replace(b"%2B", b"+").replace(b"%2b", b"+")
+                    ):
+                        break
+                if marker:
+                    ok = marker in buf.replace(b"%2B", b"+").replace(b"%2b", b"+")
+                else:
+                    ok = (
+                        bool(buf)
+                        and "html"
+                        not in response.headers.get("content-type", "").lower()
+                        and not buf.lstrip().startswith(b"<")
+                    )
+                if ok:
+                    reason = None
+    except TimeoutError:
+        reason = "探测超时"
+    except httpx.HTTPError:
+        reason = "连接失败或文件不可用"
+    return dict(
+        channel=channel,
+        source=group,
+        host=httpx.URL(url).host,
+        position=position,
+        latency_ms=round(1000 * (time.monotonic() - start)),
+        error=reason,
+    )
 
+
+async def probe(spec, mirror="auto", proxy=None, *, for_install=False):
     async with client(proxy) as http:
         pending = []
         for channel, urls in INDEXES.items():
             suffix, marker = probe_marker(spec, channel)
             pending.extend(
-                check(http, channel, k, url_list(urls[k])[0] + suffix, marker)
+                check_source(http, channel, k, i, url + suffix, marker)
                 for k in sources(urls, mirror)
+                for i, url in enumerate(url_list(urls[k]))
             )
-        for item in [
-            spec.get("source_archive"),
-            next((a for a in spec["artifacts"] if len(a["urls"]) > 1), None),
-        ]:
-            if item:
-                pending.extend(
-                    check(http, item["channel"], k, url_list(item["urls"][k])[0], None)
-                    for k in sources(item["urls"], mirror)
-                )
+        origins = {}
+        for item in [spec.get("source_archive"), *spec["artifacts"]]:
+            if not item:
+                continue
+            for group, url in candidates(item["urls"], mirror):
+                hosts = origins.setdefault((item["channel"], group), set())
+                host = httpx.URL(url).host
+                if host not in hosts:
+                    pending.append(
+                        check_source(
+                            http, item["channel"], group, len(hosts), url, None
+                        )
+                    )
+                    hosts.add(host)
         results = await asyncio.gather(*pending)
         preferred = {}
+        ranked = {}
         for result in sorted(results, key=lambda x: x["latency_ms"]):
             if not result["error"]:
                 preferred.setdefault(result["channel"], result["source"])
+                ranked.setdefault(result["channel"], []).append(result["host"])
+        if for_install:
+            return ranked
+        for result in results:
+            result.pop("host")
         return dict(results=results, preferred=preferred)
 
 
@@ -166,16 +196,11 @@ async def download(http, item, folder, mirror, preferred, progress):
         409,
     )
     size = item["size"]
-    choices = sources(item["urls"], mirror, preferred)
+    choices = candidates(item["urls"], mirror, preferred)
     if not choices:
         raise Paused("所选来源没有该资源，请切换来源后恢复")
     reason = "网络中断，请检查连接后恢复"
-    candidates = [
-        (group, url)
-        for group in choices
-        for url in url_list(item["urls"][group])
-    ]
-    for group, url in candidates * 2:
+    for group, url in choices * 2:
         offset = part.stat().st_size if part.is_file() else 0
         try:
             meta = json.loads(side.read_bytes())

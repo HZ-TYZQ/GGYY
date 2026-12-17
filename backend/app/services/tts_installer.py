@@ -4,7 +4,6 @@ import asyncio
 import json
 import os
 import shutil
-import sys
 import time
 import zipfile
 from pathlib import Path
@@ -197,19 +196,16 @@ async def dependencies(root, variant, mirror, proxy, preferred, report):
             str(file),
         ]
         urls = net.INDEXES[channel]
-        choices = net.sources(urls, mirror, preferred.get(channel))
+        choices = net.candidates(urls, mirror, preferred.get(channel))
         for offline in [True, False]:
             ok = False
-            for key in choices:
-                for index_url in net.url_list(urls[key]):
-                    if await command(
-                        [*args, "--default-index", index_url]
-                        + (["--offline"] if offline else []),
-                        proxy,
-                    ):
-                        ok = True
-                        break
-                if ok:
+            for _, index_url in choices:
+                if await command(
+                    [*args, "--default-index", index_url]
+                    + (["--offline"] if offline else []),
+                    proxy,
+                ):
+                    ok = True
                     break
             if ok:
                 break
@@ -288,7 +284,7 @@ async def prepare(store, job, proxy, report):
                 and mirror == "auto"
                 and not (home / "downloads" / item["sha256"]).exists()
             ):
-                preferred = (await net.probe(spec, mirror, proxy))["preferred"]
+                preferred = await net.probe(spec, mirror, proxy, for_install=True)
             cache = await net.download(
                 http,
                 item,

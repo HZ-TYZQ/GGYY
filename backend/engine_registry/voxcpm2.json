@@ -26,6 +26,26 @@
           "sha256": "7248493f2c9be808ff51c6fa152c3a11da591d230eb52a752620c124a11047c1"
         }
       }
+    },
+    {
+      "platform": "win32",
+      "arch": "x86_64",
+      "python": "3.12.3",
+      "torch": "2.9.1+cu128",
+      "torchaudio": "2.9.1+cu128",
+      "precision": "bf16",
+      "locks": {
+        "torch": {
+          "path": "torch-2.9.1-cu128.win.lock",
+          "size": 201,
+          "sha256": "c5b6e02d2ee6bb21977594f404f1641e71975bd302bd2d78c15e8c171ccd7a66"
+        },
+        "pypi": {
+          "path": "voxcpm2.win.lock",
+          "size": 14172,
+          "sha256": "dcab6344f9f4d54374bae1293e3c4ddec93bdace6962e9b35c350210b15af7a4"
+        }
+      }
     }
   ],
   "artifacts": [

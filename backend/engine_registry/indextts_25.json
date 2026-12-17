@@ -24,6 +24,26 @@
           "size": 723
         }
       }
+    },
+    {
+      "platform": "win32",
+      "arch": "x86_64",
+      "python": "3.11.13",
+      "torch": "2.8.0+cu128",
+      "torchaudio": "2.8.0+cu128",
+      "precision": "bf16",
+      "locks": {
+        "pypi": {
+          "path": "indextts_25.win.lock",
+          "sha256": "5d689ed12b155d277a52151c8b40112f89d8d999cec837d17535695e807bb8ba",
+          "size": 12332
+        },
+        "torch": {
+          "path": "torch-2.8.0-cu128.win.lock",
+          "sha256": "ad0a0370276cca304022788c4bd5c2c6f23bb57f65a8f09b2dab55cfa64ecb2c",
+          "size": 201
+        }
+      }
     }
   ],
   "artifacts": [

@@ -32,6 +32,13 @@ def load(engine, root, work):
                 )
         os.chdir(src)
         sys.path[:0] = [str(src), str(src / "GPT_SoVITS")]
+        if os.name == "nt":
+            # The upstream text modules import jieba_fast unconditionally. Its
+            # Windows build needs a C++ toolchain. Use the compatible Python API.
+            import jieba.posseg
+
+            sys.modules.setdefault("jieba_fast", jieba)
+            sys.modules.setdefault("jieba_fast.posseg", jieba.posseg)
         from TTS_infer_pack.TTS import TTS, TTS_Config
 
         config = TTS_Config(
@@ -157,6 +164,18 @@ def main(work):
 
         if torch.__version__.split("+")[0] != torchaudio.__version__.split("+")[0]:
             raise RuntimeError("PyTorch 与 torchaudio 版本不匹配")
+        if os.name == "nt" and sys.argv[1] in ("gpt_sovits_v5", "voxcpm2"):
+            # TorchAudio 2.9 delegates load to TorchCodec, which needs shared
+            # FFmpeg DLLs. Studio references are normalized PCM WAVs.
+            original_load = torchaudio.load
+
+            def load_reference(path, *args, **kwargs):
+                if args or kwargs or not str(path).lower().endswith(".wav"):
+                    return original_load(path, *args, **kwargs)
+                samples, rate = sf.read(path, dtype="float32", always_2d=True)
+                return torch.from_numpy(samples.T.copy()), rate
+
+            torchaudio.load = load_reference
         torch.ones(1, device="cuda:0").sum().item()
         synth = load(sys.argv[1], Path(sys.argv[2]), work)
     except Exception as exc:

@@ -3,7 +3,6 @@
 import argparse
 import hashlib
 import json
-import os
 import re
 import tarfile
 import zipfile
@@ -35,6 +34,30 @@ PLATFORM_FILES = {
         "scripts/install_tts.sh",
     ],
 }
+
+TARGETS = {"windows-x64": ("win32", "x86_64"), "linux-x64": ("linux", "x86_64")}
+REQUIRED_MANIFESTS = {"gpt_sovits_v5", "indextts_25", "voxcpm2", "ffmpeg"}
+
+
+def validate_targets(name, spec):
+    variants = spec.get("variants", [])
+    for target, pair in TARGETS.items():
+        matches = [v for v in variants if (v["platform"], v["arch"]) == pair]
+        if len(matches) != 1:
+            raise RuntimeError(f"{name} 缺少唯一的 {target} 安装清单")
+        variant = matches[0]
+        if name == "ffmpeg":
+            suffix = ".exe" if pair[0] == "win32" else ""
+            files = {i["target"] for i in variant["files"]}
+            if not {"ffmpeg" + suffix, "ffprobe" + suffix, "FFMPEG-LICENSE.txt"} <= files:
+                raise RuntimeError(f"{name} 缺少 {target} 工具或许可文件")
+        elif set(variant.get("locks", {})) != {"torch", "pypi"}:
+            raise RuntimeError(f"{name} 缺少 {target} 依赖锁")
+    if name != "ffmpeg":
+        for channel in ("torch", "pypi"):
+            if len({v["locks"][channel]["sha256"] for v in variants}) < len(TARGETS):
+                raise RuntimeError(f"{name} 需要分别锁定各平台的 {channel} 依赖")
+
 
 EXECUTABLE_PATHS = {
     "start.sh",
@@ -77,15 +100,20 @@ def validate_repo_for_release():
 
     # 3. Engine & tool manifests: zero floating revisions, every lockfile digest verified
     reg_dir = ROOT / "backend/engine_registry"
+    missing = REQUIRED_MANIFESTS - {p.stem for p in reg_dir.glob("*.json")}
+    if missing:
+        raise RuntimeError(f"缺少发布清单 {sorted(missing)}")
     for manifest_path in sorted(reg_dir.glob("*.json")):
         raw_text = manifest_path.read_text(encoding="utf-8")
         if FLOATING_URL_RE.search(raw_text):
             raise RuntimeError(f"{manifest_path.name} 包含浮动分支 URL (main/master/HEAD)")
         spec = json.loads(raw_text)
+        validate_targets(manifest_path.stem, spec)
         if spec.get("tool_id") == "ffmpeg":
             for v in spec["variants"]:
                 for item in v["files"]:
-                    assert item["size"] > 0 and len(item["sha256"]) == 64
+                    if item["size"] <= 0 or not re.fullmatch("[a-f0-9]{64}", item["sha256"]):
+                        raise RuntimeError("FFmpeg 文件摘要或大小无效")
             continue
         if not spec.get("variants") or not spec.get("artifacts"):
             raise RuntimeError(f"{manifest_path.name} 缺少已锁定的 variants 或 artifacts")
