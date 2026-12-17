@@ -15,48 +15,7 @@ from ..store import atomic, inside, require
 from . import cdp, ffmpeg_installer, timeline_builder
 from .character_scanner import EXTENSIONS
 
-OUTPUT = {
-    "mp4": [
-        "-c:v",
-        "libx264",
-        "-crf",
-        "18",
-        "-pix_fmt",
-        "yuv420p",
-        "-movflags",
-        "+faststart",
-        "-c:a",
-        "aac",
-        "-b:a",
-        "192k",
-    ],
-    "webm": [
-        "-c:v",
-        "libvpx-vp9",
-        "-pix_fmt",
-        "yuva420p",
-        "-crf",
-        "24",
-        "-b:v",
-        "0",
-        "-row-mt",
-        "1",
-        "-cpu-used",
-        "4",
-        "-c:a",
-        "libopus",
-    ],
-    "mov": [
-        "-c:v",
-        "prores_ks",
-        "-profile:v",
-        "4444",
-        "-pix_fmt",
-        "yuva444p10le",
-        "-c:a",
-        "pcm_s16le",
-    ],
-}
+OUTPUT = ffmpeg_installer.OUTPUT
 TERMINAL = {"failed", "succeeded", "cancelled"}
 
 
@@ -93,10 +52,15 @@ def register(app, store, port, resource_lock, release):
             store.base / "jobs" / job["id"] / "status.json", json.dumps(job).encode()
         )
 
-    def snapshot(project_id, revision):
+    def snapshot(project_id, revision, ff):
         with store.lock:
             p = store.read("projects", project_id)
             require(p.revision == revision, "工程已更新", 409)
+            require(
+                p.stage.format not in ff["ffmpeg_missing"],
+                f"{p.stage.format.upper()} 编解码测试失败，请在模型中心补齐 FFmpeg",
+                409,
+            )
             people = {
                 s.character_id: store.read("characters", s.character_id).model_dump(
                     exclude={"voices"}
@@ -266,13 +230,13 @@ def register(app, store, port, resource_lock, release):
 
     @app.post("/api/render/jobs", status_code=202)
     async def start(project_id: str = Body(), revision: int = Body()):
-        ff = ffmpeg_installer.status(store)
+        ff = await asyncio.to_thread(ffmpeg_installer.status, store)
         require(
             ff["ffmpeg"] and ff["ffprobe"] and cdp.browser_path(),
             "请先安装 FFmpeg、FFprobe 和 Chrome / Edge 浏览器",
             409,
         )
-        job, stage = await asyncio.to_thread(snapshot, project_id, revision)
+        job, stage = await asyncio.to_thread(snapshot, project_id, revision, ff)
         records[job["id"]] = job
         running[job["id"]] = asyncio.create_task(run(job, stage))
         return job

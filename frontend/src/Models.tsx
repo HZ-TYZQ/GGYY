@@ -53,6 +53,7 @@ type Probe = {
   channel: string
   source: string
   latency_ms: number
+  position: number
   error: string | null
 }
 
@@ -166,12 +167,13 @@ export function Models({
   }
   return (
     <div className="stack models">
-      {health && (!health.ffmpeg || !health.ffprobe) && (
+      {health && health.ffmpeg_missing?.length > 0 && (
         <section className="row wrap">
           <div>
-            <h2>视频编码工具未就绪（FFmpeg / FFprobe）</h2>
+            <h2>视频工具或部分格式未就绪</h2>
             <p>
-              当前缺少便携版编码器，视频导出与透明预览暂不可用；剧本编辑与角色工坊不受影响。
+              未通过检查的项目为 {health.ffmpeg_missing.join('、')}
+              。可安装便携版 FFmpeg 后重试。
             </p>
           </div>
           <div className="spacer" />
@@ -180,7 +182,9 @@ export function Models({
             disabled={!!pending}
             onClick={() => action('ffmpeg', 'ffmpeg/install', opts)}
           >
-            {pending === 'ffmpeg' ? '正在安装 FFmpeg…' : '一键安装便携版 FFmpeg'}
+            {pending === 'ffmpeg'
+              ? '正在安装 FFmpeg…'
+              : '一键安装便携版 FFmpeg'}
           </button>
         </section>
       )}
@@ -188,9 +192,11 @@ export function Models({
         <div className="row wrap">
           <h2>本机配音引擎</h2>
           <div className="spacer" />
-          {health?.ffmpeg && health?.ffprobe && (
-            <small className="offline">FFmpeg 就绪</small>
-          )}
+          {health?.ffmpeg &&
+            health?.ffprobe &&
+            !health.ffmpeg_missing?.length && (
+              <small className="offline">FFmpeg 就绪</small>
+            )}
           {device && (
             <small>
               可用磁盘 {(device.free_bytes / 1024 ** 3).toFixed(1)} GiB
@@ -266,8 +272,9 @@ export function Models({
             <small>代理仅用于本页发起的任务。</small>
           </div>
           {probes.map((r) => (
-            <div key={r.channel + r.source} className="row pad">
+            <div key={r.channel + r.source + r.position} className="row pad">
               {channels[r.channel]} · {r.source === 'cn' ? '国内' : '官方'}{' '}
+              {r.position + 1}
               <span className="spacer" />
               {r.error || r.latency_ms + ' ms'}
             </div>

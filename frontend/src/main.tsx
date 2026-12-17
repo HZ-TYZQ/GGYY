@@ -304,12 +304,12 @@ function App() {
           {message}　×
         </div>
       )}
-      {health && (!health.ffmpeg || !health.ffprobe || !health.browser) && (
+      {health && (health.ffmpeg_missing?.length > 0 || !health.browser) && (
         <div className="bar">
-          {!health.ffmpeg || !health.ffprobe ? (
+          {health.ffmpeg_missing?.length > 0 ? (
             <>
               <small>
-                环境提醒：缺少完整的 FFmpeg / FFprobe，视频导出暂不可用（剧本与角色功能正常）。
+                视频工具检查未通过的项目为 {health.ffmpeg_missing.join('、')}。
               </small>
               {page !== '模型中心' && (
                 <button className="link" onClick={() => go('模型中心')}>
@@ -320,7 +320,8 @@ function App() {
           ) : null}
           {!health.browser ? (
             <small>
-              环境提醒：未检测到 Chrome / Edge / Chromium 浏览器，导出成片前请先安装浏览器。
+              环境提醒：未检测到 Chrome / Edge / Chromium
+              浏览器，导出成片前请先安装浏览器。
             </small>
           ) : null}
         </div>
@@ -800,7 +801,9 @@ function App() {
             <h3>环境自检</h3>
             {Object.entries(health ?? {}).map(([k, v]) => (
               <p key={k}>
-                {k}　{v ? '可用' : '未检测到'}
+                {Array.isArray(v)
+                  ? '未通过检查的工具或格式　' + (v.join('、') || '无')
+                  : k + '　' + (v ? '可用' : '未就绪')}
               </p>
             ))}
             <p>LLM 预留接口 · V1 暂未启用</p>
@@ -1082,6 +1085,13 @@ function App() {
                 {dialog === '导出视频' ? (
                   <button
                     className="primary"
+                    disabled={
+                      !!health &&
+                      (!health.browser ||
+                        !health.ffmpeg ||
+                        !health.ffprobe ||
+                        health.ffmpeg_missing?.includes(p.stage.format))
+                    }
                     onClick={() =>
                       run(async () => {
                         await flush()
