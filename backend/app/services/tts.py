@@ -1,14 +1,18 @@
 import asyncio
+import io
 import json
 import os
 import tempfile
 import unicodedata
 from pathlib import Path
 
+import soundfile as sf
 from fastapi import HTTPException
 
+from ..schemas import HTTPService
 from ..store import atomic, require, uid
 from . import engine_registry as registry
+from . import http_api
 from .audio import normalize, sha
 from .cdp import stop
 
@@ -59,6 +63,8 @@ def reference(store, engine, speaker, preset):
 
 
 def resolve(store, p, line, fp):
+    if p.engine_id == "http_api":
+        return http_api.resolve(store, p, line, fp)
     voice, options = reference(store, p.engine_id, line.speaker, line.voice_preset)
     require(
         line.text and not line.voice_emotion and not line.inference,
@@ -79,8 +85,16 @@ def resolve(store, p, line, fp):
 def valid(path):
     try:
         meta = json.loads((path / "meta.json").read_text())
-        return sha((path / "audio.wav").read_bytes()) == meta["sha256"]
-    except (OSError, ValueError, KeyError, TypeError):
+        data = (path / "audio.wav").read_bytes()
+        info = sf.info(io.BytesIO(data))
+        return (
+            sha(data) == meta["sha256"]
+            and info.samplerate == 48000
+            and info.channels == 1
+            and info.subtype == "PCM_16"
+            and info.frames == meta["samples"] > 0
+        )
+    except (OSError, ValueError, KeyError, TypeError, sf.LibsndfileError):
         return False
 
 
@@ -227,10 +241,19 @@ def register(app, store, lock):
     worker = Worker(store)
 
     @app.post("/api/projects/{id}/synthesize")
-    async def synthesize(id: str, revision: int):
+    async def synthesize(
+        id: str, revision: int, confirmed_service: HTTPService | None = None
+    ):
         async with lock:
             p = store.read("projects", id)
             require(p.revision == revision, "工程已更新", 409)
+            if p.engine_id == "http_api":
+                config = store.read("settings").http_api
+                fp = http_api.fingerprint(config)
+                require(
+                    confirmed_service == config, "请确认外部配音服务和发送内容", 409
+                )
+                return await batch(p, None, fp, config)
             require(
                 p.engine_id in registry.ENGINES, "请先在配音设置中选择本地引擎", 422
             )
@@ -240,7 +263,7 @@ def register(app, store, lock):
                 )
                 return await batch(p, root, fp)
 
-    async def batch(p, root, fp):
+    async def batch(p, root, fp, service=None):
         id = p.id
         for line in p.lines:
             if line.audio_source == "manual":
@@ -248,7 +271,15 @@ def register(app, store, lock):
             dest, args = resolve(store, p, line, fp)
             if valid(dest):
                 continue
-            audio = await worker.synthesize(p.engine_id, fp, args, root)
+            if service:
+                require(
+                    store.read("projects", p.id).revision == p.revision,
+                    "工程已更新，停止发送",
+                    409,
+                )
+                audio = await http_api.synthesize(service.endpoint, args)
+            else:
+                audio = await worker.synthesize(p.engine_id, fp, args, root)
             atomic(dest / "audio.wav", audio)
             atomic(
                 dest / "meta.json",
@@ -257,6 +288,8 @@ def register(app, store, lock):
                         "schema_version": 1,
                         "sha256": sha(audio),
                         "fingerprint": fp,
+                        "samples": sf.info(io.BytesIO(audio)).frames,
+                        "created_at": registry.now(),
                         "sample_rate": 48000,
                         "channels": 1,
                     }

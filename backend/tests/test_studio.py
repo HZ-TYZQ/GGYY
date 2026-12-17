@@ -200,6 +200,104 @@ class StudioTests(unittest.TestCase):
                 ).raise_for_status()
                 self.assertEqual(mock.call_count, calls)
 
+    def test_http_service(self):
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+        from threading import Thread
+
+        calls = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def do_POST(self):
+                payload = json.loads(
+                    self.rfile.read(int(self.headers["Content-Length"]))
+                )
+                calls.append(payload)
+                self.send_response(302 if self.path == "/redirect" else 200)
+                if self.path == "/redirect":
+                    self.send_header("Location", "/tts")
+                self.send_header(
+                    "Content-Type",
+                    "text/html" if self.path == "/error" else "audio/wav",
+                )
+                if self.path == "/large":
+                    self.send_header("Content-Length", str(33 * 1024**2))
+                self.end_headers()
+                if self.path != "/large":
+                    self.wfile.write(tone(22050, 22050))
+
+        server = self.enterContext(ThreadingHTTPServer(("127.0.0.1", 0), Handler))
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(server.shutdown)
+        base = f"http://127.0.0.1:{server.server_port}"
+        opts = dict(
+            model="demo",
+            version="v1",
+            endpoint=base + "/tts",
+            left_voice="L",
+            right_voice="R",
+        )
+        settings = self.c.get("/api/settings").json()
+
+        def save():
+            settings.update(
+                self.c.put("/api/settings", json={**settings, "http_api": opts})
+                .raise_for_status()
+                .json()
+            )
+
+        save()
+        p = self.project
+        p["engine_id"] = "http_api"
+        p["lines"].append({"id": "l2", "speaker": self.right["id"], "text": "第二句"})
+        p = self.c.put(self.pid, json=p).raise_for_status().json()
+        url = self.pid + "/synthesize?revision=2"
+        self.assertEqual(self.c.post(url).status_code, 409)
+        self.assertEqual(
+            self.c.post(url, json={**opts, "version": "v0"}).status_code, 409
+        )
+        self.assertEqual(calls, [])
+        for _ in range(2):
+            self.c.post(url, json=opts).raise_for_status()
+        self.assertEqual([r["voice"] for r in calls], ["L", "R"])
+        self.assertEqual(set(calls[0]), {"voice", "language", "model", "text", "seed"})
+        timeline = self.c.post(self.pid + "/build?revision=2").raise_for_status().json()
+        self.assertTrue(all(line["ready"] for line in timeline["segments"]))
+        self.assertEqual(
+            timeline["segments"][0]["end_sample"]
+            - timeline["segments"][0]["start_sample"],
+            48000,
+        )
+        for path in ["/error", "/redirect", "/large"]:
+            opts["endpoint"] = base + path
+            save()
+            self.assertEqual(self.c.post(url, json=opts).status_code, 502)
+        self.assertEqual(len(calls), 5)
+        self.assertEqual(
+            len(list(self.root.glob("projects/test/audio_cache/*/meta.json"))), 2
+        )
+
+    def test_http_secrets_and_scheme(self):
+        for addr in [
+            "https://secret:pass@example.org",
+            "https://example.org/tts?key=secret",
+            "http://example.org/tts",
+        ]:
+            opts = dict(
+                model="demo",
+                version="v1",
+                endpoint=addr,
+                left_voice="L",
+                right_voice="R",
+            )
+            result = self.c.put("/api/settings", json={"http_api": opts})
+            self.assertEqual(result.status_code, 422)
+            self.assertNotIn("secret", result.text)
+        self.assertIsNone(self.c.get("/api/settings").json()["http_api"])
+
     def test_bad_export_combination(self):
         self.project["stage"]["background"] = "transparent"
         self.assertEqual(self.c.put(self.pid, json=self.project).status_code, 422)

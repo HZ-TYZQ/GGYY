@@ -64,6 +64,7 @@ export function Models({
   catalog,
   defaultMirror,
   workshop,
+  service,
 }: {
   characters: Person[]
   run: (f: () => Promise<void>) => Promise<void>
@@ -72,6 +73,7 @@ export function Models({
   catalog: (rows: Engine[]) => void
   defaultMirror: string
   workshop: () => void
+  service: () => void
 }) {
   const [jobs, setJobs] = useState<Job[]>([]),
     [voice, select] = useState(''),
@@ -416,6 +418,12 @@ export function Models({
           )
         })}
       </div>
+      <section className="row wrap">
+        <h2>外部 HTTP 配音</h2>
+        <span>使用自有服务和远程声线，无需本地显卡。</span>
+        <div className="spacer" />
+        <button onClick={service}>前往系统设置</button>
+      </section>
       <section className="row wrap">
         <h2>手动音频</h2>
         <span>在演播台逐句上传成品，无需安装引擎。</span>

@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from fastapi import Body, FastAPI, Form, HTTPException, UploadFile
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -66,6 +67,13 @@ def create_app(data=None):
             response.headers["Cache-Control"] = "no-store"
         return response
 
+    @app.exception_handler(RequestValidationError)
+    def validation_errors(request, exc):
+        # Pydantic includes the rejected input by default, potentially including credentials.
+        return JSONResponse(
+            {"detail": [{"loc": e["loc"], "msg": e["msg"]} for e in exc.errors()]}, 422
+        )
+
     @app.exception_handler(ValueError)
     def bad_value(request, exc):
         return JSONResponse({"detail": "输入格式有误，请检查名称、路径或参数"}, 422)
@@ -112,6 +120,7 @@ def create_app(data=None):
                 "请通过模型中心修改引擎登记和默认项",
                 422,
             )
+            current.http_api = settings.http_api
             current.render, current.gpu_mode, current.mirror = (
                 settings.render,
                 settings.gpu_mode,

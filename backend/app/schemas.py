@@ -2,6 +2,7 @@ import re
 from typing import Annotated, Literal
 from uuid import uuid4
 
+import httpx
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
 
@@ -70,7 +71,36 @@ class TTSSettings(Model):
     default_selected: bool = False
 
 
+class HTTPService(Model):
+    endpoint: str = Field(min_length=1, max_length=2048)
+    model: Name
+    version: Name
+    left_voice: Name
+    right_voice: Name
+
+    @model_validator(mode="after")
+    def validate_url(self):
+        try:
+            url = httpx.URL(self.endpoint)
+        except httpx.InvalidURL:
+            raise ValueError("服务地址无效")
+        if (
+            not url.host
+            or url.userinfo
+            or url.query
+            or url.fragment
+            or any(c in self.endpoint for c in ("?", "#", "\\", "@"))
+        ):
+            raise ValueError("请使用不含密码、查询参数和片段的服务地址")
+        if url.scheme != "https" and not (
+            url.scheme == "http" and url.host in {"127.0.0.1", "::1", "localhost"}
+        ):
+            raise ValueError("远程服务请使用 HTTPS，本机可使用 HTTP")
+        return self
+
+
 class Settings(Document):
+    http_api: HTTPService | None = None
     tts: TTSSettings = Field(default_factory=TTSSettings)
     default_engine: Engine = "manual"
     render: Stage = Field(default_factory=Stage)

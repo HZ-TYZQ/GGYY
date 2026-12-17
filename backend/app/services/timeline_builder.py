@@ -52,6 +52,12 @@ def build(store, project, strict=True):
         except HTTPException:
             if strict:
                 raise
+    if project.engine_id == "http_api" and any(
+        line.audio_source == "tts" for line in project.lines
+    ):
+        config = store.read("settings").http_api
+        if config or strict:
+            fp = tts.http_api.fingerprint(config)
     build_id = uid()
     destination = base / "builds" / build_id
     with tempfile.TemporaryDirectory(dir=store.base / "tmp") as tmp:

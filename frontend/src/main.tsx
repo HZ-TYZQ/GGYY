@@ -586,10 +586,45 @@ function App() {
                       onClick={() =>
                         run(async () => {
                           await flush()
-                          const rev = current.current!.revision
+                          const snapshot = current.current!
+                          if (
+                            snapshot.id !== p.id ||
+                            version.current !== saved.current
+                          )
+                            throw Error('请等待当前工程保存完成')
+                          const rev = snapshot.revision
+                          let service
+                          if (snapshot.engine_id === 'http_api') {
+                            service = (await api('settings')).http_api
+                            if (!service)
+                              throw Error('请先在系统设置中配置 HTTP 配音服务')
+                            if (current.current !== snapshot)
+                              throw Error('工程已更新，请重新确认')
+                            const lines = snapshot.lines.filter(
+                              (l) => l.audio_source === 'tts',
+                            )
+                            if (
+                              !confirm(
+                                '向 ' +
+                                  service.endpoint +
+                                  ' 发送最多 ' +
+                                  lines.length +
+                                  ' 句台词？\n模型 ' +
+                                  service.model +
+                                  ' · 左右声线 ' +
+                                  service.left_voice +
+                                  ' / ' +
+                                  service.right_voice +
+                                  '\n发送文本、语言、声线、模型名和随机种子。本地参考录音不会上传。\n\n' +
+                                  lines.map((l) => l.text).join('\n'),
+                              )
+                            )
+                              return
+                          }
                           const result = await api(
                             base + '/synthesize?revision=' + rev,
                             'POST',
+                            service,
                           )
                           if (
                             current.current?.id === result.id &&
@@ -656,6 +691,91 @@ function App() {
                 保存设置
               </button>
             </div>
+            <h3>外部 HTTP 配音服务</h3>
+            <p>
+              基础协议使用 POST
+              JSON，服务应直接返回音频。只支持无需鉴权的接口。远程地址须使用
+              HTTPS，地址中请勿填写密钥。
+            </p>
+            {settings.http_api ? (
+              <>
+                <div className="options">
+                  {Object.entries({
+                    endpoint: '完整接口地址',
+                    model: '模型名',
+                    version: '模型版本（用于缓存）',
+                    left_voice: '左侧声线 ID',
+                    right_voice: '右侧声线 ID',
+                  }).map(([key, label]) => (
+                    <label key={key}>
+                      {label}
+                      <input
+                        value={settings.http_api[key]}
+                        placeholder={
+                          key === 'endpoint'
+                            ? 'http://127.0.0.1:9000/tts'
+                            : label
+                        }
+                        onChange={(e) =>
+                          configure({
+                            ...settings,
+                            http_api: {
+                              ...settings.http_api,
+                              [key]: e.target.value,
+                            },
+                          })
+                        }
+                      />
+                    </label>
+                  ))}
+                </div>
+                <div className="row">
+                  <button
+                    className="primary"
+                    onClick={() =>
+                      run(async () => {
+                        configure(await api('settings', 'PUT', settings))
+                        notify('设置已保存')
+                      })
+                    }
+                  >
+                    保存设置
+                  </button>
+                  <button
+                    onClick={() =>
+                      run(async () => {
+                        configure(
+                          await api('settings', 'PUT', {
+                            ...settings,
+                            http_api: null,
+                          }),
+                        )
+                        notify('已清除 HTTP 服务配置')
+                      })
+                    }
+                  >
+                    清除服务配置
+                  </button>
+                </div>
+              </>
+            ) : (
+              <button
+                onClick={() =>
+                  configure({
+                    ...settings,
+                    http_api: {
+                      endpoint: '',
+                      model: '',
+                      version: '',
+                      left_voice: '',
+                      right_voice: '',
+                    },
+                  })
+                }
+              >
+                配置外部服务
+              </button>
+            )}
             <h3>环境自检</h3>
             {Object.entries(health ?? {}).map(([k, v]) => (
               <p key={k}>
@@ -674,6 +794,7 @@ function App() {
             catalog={catalog}
             defaultMirror={settings?.mirror ?? 'auto'}
             workshop={() => go('角色工坊')}
+            service={() => go('系统设置')}
           />
         )}
         {page === '导出中心' && (
@@ -977,6 +1098,13 @@ function App() {
                   }}
                 >
                   <option value="manual">手动上传音频</option>
+                  <option
+                    value="http_api"
+                    disabled={!settings?.http_api?.endpoint}
+                  >
+                    外部 HTTP 配音
+                    {!settings?.http_api?.endpoint ? ' · 未配置' : ''}
+                  </option>
                   {engines.map((e) => (
                     <option
                       key={e.id}
@@ -989,7 +1117,10 @@ function App() {
                   ))}
                 </select>
                 <p>
-                  请先到模型中心关联引擎并试音，再为角色添加已授权的参考音色。手动上传的音频会保留。
+                  {p.engine_id === 'http_api'
+                    ? '使用系统设置中的左右声线。每次发送前会显示目标地址和待配音台词。'
+                    : '本地引擎需要已授权的参考音色。请在角色工坊添加后，到模型中心完成试音。'}
+                  手动上传的音频会保留。
                 </p>
                 <button onClick={() => modal('')}>完成</button>
               </div>
