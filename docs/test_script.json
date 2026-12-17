@@ -1,0 +1,66 @@
+{
+  "title": "关关婴婴 V1 可行性测试剧本",
+  "pause_ms": 350,
+  "characters": {
+    "guanguan": {
+      "name": "关关",
+      "slot": "left",
+      "persona": "元气活泼、有点迷糊",
+      "default_expression": "neutral",
+      "reference_audio": "/root/workspace/gpt-sovits-v5/gpt-sovits-v5-turbo-gpu.wav",
+      "reference_prompt": "你好，显卡已经完成了这次语音合成。"
+    },
+    "yingying": {
+      "name": "婴婴",
+      "slot": "right",
+      "persona": "冷静靠谱、爱吐槽",
+      "default_expression": "neutral",
+      "reference_audio": "/root/workspace/voxcpm2/voxcpm2-gpu.wav",
+      "reference_prompt": "你好，这是一段在显卡上生成的语音。"
+    }
+  },
+  "lines": [
+    {
+      "id": "line_01",
+      "speaker": "guanguan",
+      "emotion": "happy",
+      "emotion_label": "开心",
+      "text": "大家好呀！今天终于轮到我和婴婴一起开播啦，是不是超期待？"
+    },
+    {
+      "id": "line_02",
+      "speaker": "yingying",
+      "emotion": null,
+      "emotion_label": null,
+      "text": "先别急着高兴，台本你刚才真的全部背下来了吗？"
+    },
+    {
+      "id": "line_03",
+      "speaker": "guanguan",
+      "emotion": "surprised",
+      "emotion_label": "惊讶",
+      "text": "诶？不是说好今天照着提词器念就行了吗！"
+    },
+    {
+      "id": "line_04",
+      "speaker": "yingying",
+      "emotion": "angry",
+      "emotion_label": "生气",
+      "text": "我就知道你又偷懒！每次开播前都要我帮你救场！"
+    },
+    {
+      "id": "line_05",
+      "speaker": "guanguan",
+      "emotion": "sad",
+      "emotion_label": "悲伤",
+      "text": "对不起嘛，别生气了，我下次一定老老实实提前准备。"
+    },
+    {
+      "id": "line_06",
+      "speaker": "yingying",
+      "emotion": null,
+      "emotion_label": null,
+      "text": "行了行了，那我们现在就正式开始今天的内容吧。"
+    }
+  ]
+}

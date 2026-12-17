@@ -1,0 +1,91 @@
+# =========================
+# 1. Secrets & Credentials
+# =========================
+DEEPSEEK_API_KEY
+*_API_KEY
+*API_KEY*
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# =========================
+# 2. Live2D Models & Voice Assets (Large / NDA / Non-commercial)
+# =========================
+model/*
+!model/README.md
+characters/
+voices/
+*.moc3
+
+# =========================
+# 3. Generated TTS, Render & Demo Outputs
+# =========================
+src/tts_outputs/
+src/render_verify/
+demos/*
+!demos/.gitkeep
+*.wav
+*.mp3
+*.flac
+*.mp4
+*.webm
+*.mov
+
+# =========================
+# 4. Nested Upstream Git Repositories
+# =========================
+# Both directories contain their own .git repositories.
+# Manage them separately (or convert to git submodules if needed).
+index-tts/
+LLM_Live2D/
+
+# =========================
+# 5. AI Model Weights & Checkpoints
+# =========================
+checkpoints/
+hf_cache/
+*.ckpt
+*.pth
+*.pt
+*.safetensors
+*.bin
+*.onnx
+*.engine
+
+# =========================
+# 6. Python
+# =========================
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# =========================
+# 7. Node.js / Frontend
+# =========================
+node_modules/
+dist/
+dist-ssr/
+.pnpm-store/
+*.local
+
+# =========================
+# 8. Logs, OS & Editors
+# =========================
+*.log
+npm-debug.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
