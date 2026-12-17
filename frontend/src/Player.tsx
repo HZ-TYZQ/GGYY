@@ -18,6 +18,7 @@ export function Player(props: Props) {
   const [w, h] = sizes[p.stage.resolution]
   const duration = (t?.total_samples ?? 0) / 48000
   const last = useRef<string | undefined>(undefined)
+  const target = useRef(0)
   const latest = useRef(props)
   latest.current = props
   const [generation, reload] = useState(0)
@@ -36,7 +37,12 @@ export function Player(props: Props) {
         if (stage.closed) return
         stage.scene = latest.current
         setMessage('')
-        draw(audio.current?.currentTime ?? 0)
+        draw(
+          audio.current && !audio.current.paused
+            ? audio.current.currentTime
+            : target.current,
+          true,
+        )
       })
       .catch((e) => {
         if (!stage.closed) setMessage(String(e))
@@ -59,7 +65,7 @@ export function Player(props: Props) {
     s.scene = props
     const f = Math.min(
       (t?.total_frames ?? 1) - 1,
-      Math.floor(sec * props.project.stage.fps + 1e-6),
+      Math.floor(sec * props.project.stage.fps + 1e-4),
     )
     if (f > s.current) {
       for (let i = s.current + 1; i <= f; i++) s.step(i, props.test, i === f)
@@ -71,10 +77,16 @@ export function Player(props: Props) {
       last.current = active.line_id
       props.select?.(active.line_id)
     }
+    target.current = sec
     position(sec)
   }
   useEffect(() => {
-    draw(audio.current?.currentTime ?? 0, true)
+    draw(
+      audio.current && !audio.current.paused
+        ? audio.current.currentTime
+        : target.current,
+      true,
+    )
   }, [p, people, test])
   useEffect(() => {
     if (!playing) return
@@ -90,6 +102,7 @@ export function Player(props: Props) {
     const a = audio.current!
     if (!a) return
     a.pause()
+    target.current = 0
     position(0)
     last.current = undefined
     if ((renderer.current?.current ?? 0) > 0) reload((v) => v + 1)
@@ -100,13 +113,14 @@ export function Player(props: Props) {
     if (!a) return
     a.pause()
     a.currentTime = sec
+    target.current = sec
     position(sec)
     const s = renderer.current
-    if (s && s.current > Math.floor(sec * p.stage.fps)) {
+    if (s && s.current > Math.floor(sec * p.stage.fps + 1e-4)) {
       reload((x) => x + 1)
       return
     }
-    draw(sec)
+    draw(sec, true)
   }
   useEffect(() => {
     const seg = t?.segments.find((item) => item.line_id === seek?.id)

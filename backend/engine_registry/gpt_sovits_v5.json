@@ -89,7 +89,10 @@
       "channel": "model",
       "path": "src/GPT_SoVITS/pretrained_models/chinese-hubert-base/config.json",
       "urls": {
-        "cn": "https://hf-mirror.com/lj1995/GPT-SoVITS/resolve/8f8857563c040d542de108a2c18b0425abd6c9c5/chinese-hubert-base/config.json",
+        "cn": [
+          "https://www.modelscope.cn/models/XXXXRT/GPT-SoVITS-Pretrained/resolve/99551feab20c52e3c6ea105873e607e2ed34b190/pretrained_models/chinese-hubert-base/config.json",
+          "https://hf-mirror.com/lj1995/GPT-SoVITS/resolve/8f8857563c040d542de108a2c18b0425abd6c9c5/chinese-hubert-base/config.json"
+        ],
         "global": "https://huggingface.co/lj1995/GPT-SoVITS/resolve/8f8857563c040d542de108a2c18b0425abd6c9c5/chinese-hubert-base/config.json"
       },
       "size": 1449,
@@ -99,7 +102,10 @@
       "channel": "model",
       "path": "src/GPT_SoVITS/pretrained_models/chinese-hubert-base/preprocessor_config.json",
       "urls": {
-        "cn": "https://hf-mirror.com/lj1995/GPT-SoVITS/resolve/8f8857563c040d542de108a2c18b0425abd6c9c5/chinese-hubert-base/preprocessor_config.json",
+        "cn": [
+          "https://www.modelscope.cn/models/XXXXRT/GPT-SoVITS-Pretrained/resolve/99551feab20c52e3c6ea105873e607e2ed34b190/pretrained_models/chinese-hubert-base/preprocessor_config.json",
+          "https://hf-mirror.com/lj1995/GPT-SoVITS/resolve/8f8857563c040d542de108a2c18b0425abd6c9c5/chinese-hubert-base/preprocessor_config.json"
+        ],
         "global": "https://huggingface.co/lj1995/GPT-SoVITS/resolve/8f8857563c040d542de108a2c18b0425abd6c9c5/chinese-hubert-base/preprocessor_config.json"
       },
       "size": 212,
@@ -109,7 +115,10 @@
       "channel": "model",
       "path": "src/GPT_SoVITS/pretrained_models/chinese-hubert-base/pytorch_model.bin",
       "urls": {
-        "cn": "https://hf-mirror.com/lj1995/GPT-SoVITS/resolve/8f8857563c040d542de108a2c18b0425abd6c9c5/chinese-hubert-base/pytorch_model.bin",
+        "cn": [
+          "https://www.modelscope.cn/models/XXXXRT/GPT-SoVITS-Pretrained/resolve/99551feab20c52e3c6ea105873e607e2ed34b190/pretrained_models/chinese-hubert-base/pytorch_model.bin",
+          "https://hf-mirror.com/lj1995/GPT-SoVITS/resolve/8f8857563c040d542de108a2c18b0425abd6c9c5/chinese-hubert-base/pytorch_model.bin"
+        ],
         "global": "https://huggingface.co/lj1995/GPT-SoVITS/resolve/8f8857563c040d542de108a2c18b0425abd6c9c5/chinese-hubert-base/pytorch_model.bin"
       },
       "size": 188811417,
@@ -119,7 +128,10 @@
       "channel": "model",
       "path": "src/GPT_SoVITS/pretrained_models/chinese-roberta-wwm-ext-large/config.json",
       "urls": {
-        "cn": "https://hf-mirror.com/lj1995/GPT-SoVITS/resolve/8f8857563c040d542de108a2c18b0425abd6c9c5/chinese-roberta-wwm-ext-large/config.json",
+        "cn": [
+          "https://www.modelscope.cn/models/XXXXRT/GPT-SoVITS-Pretrained/resolve/99551feab20c52e3c6ea105873e607e2ed34b190/pretrained_models/chinese-roberta-wwm-ext-large/config.json",
+          "https://hf-mirror.com/lj1995/GPT-SoVITS/resolve/8f8857563c040d542de108a2c18b0425abd6c9c5/chinese-roberta-wwm-ext-large/config.json"
+        ],
         "global": "https://huggingface.co/lj1995/GPT-SoVITS/resolve/8f8857563c040d542de108a2c18b0425abd6c9c5/chinese-roberta-wwm-ext-large/config.json"
       },
       "size": 963,
@@ -129,7 +141,10 @@
       "channel": "model",
       "path": "src/GPT_SoVITS/pretrained_models/chinese-roberta-wwm-ext-large/pytorch_model.bin",
       "urls": {
-        "cn": "https://hf-mirror.com/lj1995/GPT-SoVITS/resolve/8f8857563c040d542de108a2c18b0425abd6c9c5/chinese-roberta-wwm-ext-large/pytorch_model.bin",
+        "cn": [
+          "https://www.modelscope.cn/models/XXXXRT/GPT-SoVITS-Pretrained/resolve/99551feab20c52e3c6ea105873e607e2ed34b190/pretrained_models/chinese-roberta-wwm-ext-large/pytorch_model.bin",
+          "https://hf-mirror.com/lj1995/GPT-SoVITS/resolve/8f8857563c040d542de108a2c18b0425abd6c9c5/chinese-roberta-wwm-ext-large/pytorch_model.bin"
+        ],
         "global": "https://huggingface.co/lj1995/GPT-SoVITS/resolve/8f8857563c040d542de108a2c18b0425abd6c9c5/chinese-roberta-wwm-ext-large/pytorch_model.bin"
       },
       "size": 651225145,
@@ -139,7 +154,10 @@
       "channel": "model",
       "path": "src/GPT_SoVITS/pretrained_models/chinese-roberta-wwm-ext-large/tokenizer.json",
       "urls": {
-        "cn": "https://hf-mirror.com/lj1995/GPT-SoVITS/resolve/8f8857563c040d542de108a2c18b0425abd6c9c5/chinese-roberta-wwm-ext-large/tokenizer.json",
+        "cn": [
+          "https://www.modelscope.cn/models/XXXXRT/GPT-SoVITS-Pretrained/resolve/99551feab20c52e3c6ea105873e607e2ed34b190/pretrained_models/chinese-roberta-wwm-ext-large/tokenizer.json",
+          "https://hf-mirror.com/lj1995/GPT-SoVITS/resolve/8f8857563c040d542de108a2c18b0425abd6c9c5/chinese-roberta-wwm-ext-large/tokenizer.json"
+        ],
         "global": "https://huggingface.co/lj1995/GPT-SoVITS/resolve/8f8857563c040d542de108a2c18b0425abd6c9c5/chinese-roberta-wwm-ext-large/tokenizer.json"
       },
       "size": 268962,
@@ -149,7 +167,10 @@
       "channel": "model",
       "path": "src/GPT_SoVITS/pretrained_models/fast_langdetect/lid.176.bin",
       "urls": {
-        "global": "https://dl.fbaipublicfiles.com/fasttext/supervised-models/lid.176.bin"
+        "global": "https://dl.fbaipublicfiles.com/fasttext/supervised-models/lid.176.bin",
+        "cn": [
+          "https://www.modelscope.cn/models/XXXXRT/GPT-SoVITS-Pretrained/resolve/99551feab20c52e3c6ea105873e607e2ed34b190/pretrained_models/fast_langdetect/lid.176.bin"
+        ]
       },
       "size": 131266198,
       "sha256": "7e69ec5451bc261cc7844e49e4792a85d7f09c06789ec800fc4a44aec362764e"
@@ -178,7 +199,10 @@
       "channel": "model",
       "path": "src/GPT_SoVITS/pretrained_models/s1v3.ckpt",
       "urls": {
-        "cn": "https://hf-mirror.com/lj1995/GPT-SoVITS/resolve/8f8857563c040d542de108a2c18b0425abd6c9c5/s1v3.ckpt",
+        "cn": [
+          "https://www.modelscope.cn/models/XXXXRT/GPT-SoVITS-Pretrained/resolve/99551feab20c52e3c6ea105873e607e2ed34b190/pretrained_models/s1v3.ckpt",
+          "https://hf-mirror.com/lj1995/GPT-SoVITS/resolve/8f8857563c040d542de108a2c18b0425abd6c9c5/s1v3.ckpt"
+        ],
         "global": "https://huggingface.co/lj1995/GPT-SoVITS/resolve/8f8857563c040d542de108a2c18b0425abd6c9c5/s1v3.ckpt"
       },
       "size": 155284856,

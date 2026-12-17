@@ -117,7 +117,8 @@ export class Compositor {
           head:
             (side === 'left' ? 1 : -1) *
             ((talking ? 3 : 6) + Math.sin(time * 0.8)),
-          transition: fade ? Math.min(1, local / (fps * 0.12)) : 1,
+          transition: fade ? Math.min(1, (local + 1) / (fps * 0.12)) : 1,
+          fadeStart: Boolean(fade && local === 0),
         },
         1000 / fps,
         render,

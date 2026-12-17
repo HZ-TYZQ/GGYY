@@ -123,7 +123,7 @@ def unpack(path, item, target):
                 shutil.copyfileobj(source, dest, 1024**2)
 
 
-async def command(args, proxy):
+async def command(args, proxy, extra_env=None, downloads=False):
     env = {
         k: v
         for k, v in os.environ.items()
@@ -131,10 +131,12 @@ async def command(args, proxy):
     }
     if proxy:
         env.update(HTTPS_PROXY=proxy, HTTP_PROXY=proxy)
+    if extra_env:
+        env.update(extra_env)
+    flags = ["--no-config"] + ([] if downloads else ["--no-python-downloads"])
     proc = await asyncio.create_subprocess_exec(
         "uv",
-        "--no-config",
-        "--no-python-downloads",
+        *flags,
         *args,
         env=env,
         start_new_session=os.name != "nt",
@@ -151,12 +153,33 @@ async def command(args, proxy):
 
 async def dependencies(root, variant, mirror, proxy, preferred, report):
     python = reg.interpreter(root)
+    target_py = variant["python"]
     if not python.exists():
         if not await command(
-            ["venv", "--python", sys.executable, "--no-project", str(root / ".venv")],
+            ["venv", "--python", target_py, "--no-project", str(root / ".venv")],
             proxy,
         ):
-            raise net.Paused("创建隔离环境失败，请检查 uv 及写入权限")
+            report("准备 Python " + target_py)
+            for key in net.sources(net.PYTHON_MIRRORS, mirror):
+                extra = (
+                    {"UV_PYTHON_INSTALL_MIRROR": net.PYTHON_MIRRORS[key]}
+                    if net.PYTHON_MIRRORS[key]
+                    else None
+                )
+                if await command(
+                    ["python", "install", target_py],
+                    proxy,
+                    extra_env=extra,
+                    downloads=True,
+                ) and await command(
+                    ["venv", "--python", target_py, "--no-project", str(root / ".venv")],
+                    proxy,
+                ):
+                    break
+            else:
+                raise net.Paused(
+                    f"准备 Python {target_py} 隔离环境失败，请检查 uv、网络及写入权限"
+                )
     for channel, lock in variant["locks"].items():
         file = inside(reg.REGISTRY, lock["path"])
         require(net.matches(file, lock), "依赖锁摘要不符，请重新获取安装包", 409)
@@ -176,16 +199,20 @@ async def dependencies(root, variant, mirror, proxy, preferred, report):
         urls = net.INDEXES[channel]
         choices = net.sources(urls, mirror, preferred.get(channel))
         for offline in [True, False]:
+            ok = False
             for key in choices:
-                if await command(
-                    [*args, "--default-index", urls[key]]
-                    + (["--offline"] if offline else []),
-                    proxy,
-                ):
+                for index_url in net.url_list(urls[key]):
+                    if await command(
+                        [*args, "--default-index", index_url]
+                        + (["--offline"] if offline else []),
+                        proxy,
+                    ):
+                        ok = True
+                        break
+                if ok:
                     break
-            else:
-                continue
-            break
+            if ok:
+                break
         else:
             raise net.Paused(channel + " 依赖安装失败，请检查网络、版本及磁盘后恢复")
 

@@ -9,6 +9,7 @@ export type Frame = {
   time: number
   head: number
   transition: number
+  fadeStart?: boolean
 }
 export type Controller = {
   init: (
@@ -83,7 +84,8 @@ const controller: Controller = {
     events.on('beforeModelUpdate', apply)
     let elapsed = 0
     controller.draw = (frame, dt, render) => {
-      const { slot, emotion, mouth, blink, time, head, transition } = frame
+      const { slot, emotion, mouth, blink, time, head, transition, fadeStart } =
+        frame
       model.position.set(slot.x * width, slot.y * height)
       model.scale.set(slot.scale * scale)
       const target: Record<string, number> = Object.create(null)
@@ -100,7 +102,7 @@ const controller: Controller = {
       }
       Object.assign(target, emotion?.params)
       Object.keys(target).forEach((id) => tracked.add(id))
-      if (transition === 0) origin = last
+      if (fadeStart || transition === 0) origin = last
       const values: Record<string, number> = {}
       for (const id of tracked) {
         if (!Object.hasOwn(defaults, id)) continue

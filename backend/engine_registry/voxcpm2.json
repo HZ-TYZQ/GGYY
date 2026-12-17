@@ -33,7 +33,10 @@
       "channel": "model",
       "path": "models/VoxCPM2/audiovae.pth",
       "urls": {
-        "cn": "https://hf-mirror.com/OpenBMB/VoxCPM2/resolve/7936080b41163874f38610f46f438e2c0757f9fd/audiovae.pth",
+        "cn": [
+          "https://www.modelscope.cn/models/OpenBMB/VoxCPM2/resolve/8d81fcb3ba8f2aeb5a6ea5c219e9eb9d171e0bac/audiovae.pth",
+          "https://hf-mirror.com/OpenBMB/VoxCPM2/resolve/7936080b41163874f38610f46f438e2c0757f9fd/audiovae.pth"
+        ],
         "global": "https://huggingface.co/OpenBMB/VoxCPM2/resolve/7936080b41163874f38610f46f438e2c0757f9fd/audiovae.pth"
       },
       "size": 376951122,
@@ -43,7 +46,10 @@
       "channel": "model",
       "path": "models/VoxCPM2/config.json",
       "urls": {
-        "cn": "https://hf-mirror.com/OpenBMB/VoxCPM2/resolve/7936080b41163874f38610f46f438e2c0757f9fd/config.json",
+        "cn": [
+          "https://www.modelscope.cn/models/OpenBMB/VoxCPM2/resolve/8d81fcb3ba8f2aeb5a6ea5c219e9eb9d171e0bac/config.json",
+          "https://hf-mirror.com/OpenBMB/VoxCPM2/resolve/7936080b41163874f38610f46f438e2c0757f9fd/config.json"
+        ],
         "global": "https://huggingface.co/OpenBMB/VoxCPM2/resolve/7936080b41163874f38610f46f438e2c0757f9fd/config.json"
       },
       "size": 4336,
@@ -53,7 +59,10 @@
       "channel": "model",
       "path": "models/VoxCPM2/model.safetensors",
       "urls": {
-        "cn": "https://hf-mirror.com/OpenBMB/VoxCPM2/resolve/7936080b41163874f38610f46f438e2c0757f9fd/model.safetensors",
+        "cn": [
+          "https://www.modelscope.cn/models/OpenBMB/VoxCPM2/resolve/8d81fcb3ba8f2aeb5a6ea5c219e9eb9d171e0bac/model.safetensors",
+          "https://hf-mirror.com/OpenBMB/VoxCPM2/resolve/7936080b41163874f38610f46f438e2c0757f9fd/model.safetensors"
+        ],
         "global": "https://huggingface.co/OpenBMB/VoxCPM2/resolve/7936080b41163874f38610f46f438e2c0757f9fd/model.safetensors"
       },
       "size": 4580080592,
@@ -63,7 +72,10 @@
       "channel": "model",
       "path": "models/VoxCPM2/special_tokens_map.json",
       "urls": {
-        "cn": "https://hf-mirror.com/OpenBMB/VoxCPM2/resolve/7936080b41163874f38610f46f438e2c0757f9fd/special_tokens_map.json",
+        "cn": [
+          "https://www.modelscope.cn/models/OpenBMB/VoxCPM2/resolve/8d81fcb3ba8f2aeb5a6ea5c219e9eb9d171e0bac/special_tokens_map.json",
+          "https://hf-mirror.com/OpenBMB/VoxCPM2/resolve/7936080b41163874f38610f46f438e2c0757f9fd/special_tokens_map.json"
+        ],
         "global": "https://huggingface.co/OpenBMB/VoxCPM2/resolve/7936080b41163874f38610f46f438e2c0757f9fd/special_tokens_map.json"
       },
       "size": 1632,
@@ -73,7 +85,10 @@
       "channel": "model",
       "path": "models/VoxCPM2/tokenization_voxcpm2.py",
       "urls": {
-        "cn": "https://hf-mirror.com/OpenBMB/VoxCPM2/resolve/7936080b41163874f38610f46f438e2c0757f9fd/tokenization_voxcpm2.py",
+        "cn": [
+          "https://www.modelscope.cn/models/OpenBMB/VoxCPM2/resolve/8d81fcb3ba8f2aeb5a6ea5c219e9eb9d171e0bac/tokenization_voxcpm2.py",
+          "https://hf-mirror.com/OpenBMB/VoxCPM2/resolve/7936080b41163874f38610f46f438e2c0757f9fd/tokenization_voxcpm2.py"
+        ],
         "global": "https://huggingface.co/OpenBMB/VoxCPM2/resolve/7936080b41163874f38610f46f438e2c0757f9fd/tokenization_voxcpm2.py"
       },
       "size": 2895,
@@ -83,7 +98,10 @@
       "channel": "model",
       "path": "models/VoxCPM2/tokenizer.json",
       "urls": {
-        "cn": "https://hf-mirror.com/OpenBMB/VoxCPM2/resolve/7936080b41163874f38610f46f438e2c0757f9fd/tokenizer.json",
+        "cn": [
+          "https://www.modelscope.cn/models/OpenBMB/VoxCPM2/resolve/8d81fcb3ba8f2aeb5a6ea5c219e9eb9d171e0bac/tokenizer.json",
+          "https://hf-mirror.com/OpenBMB/VoxCPM2/resolve/7936080b41163874f38610f46f438e2c0757f9fd/tokenizer.json"
+        ],
         "global": "https://huggingface.co/OpenBMB/VoxCPM2/resolve/7936080b41163874f38610f46f438e2c0757f9fd/tokenizer.json"
       },
       "size": 3676772,
@@ -93,7 +111,10 @@
       "channel": "model",
       "path": "models/VoxCPM2/tokenizer_config.json",
       "urls": {
-        "cn": "https://hf-mirror.com/OpenBMB/VoxCPM2/resolve/7936080b41163874f38610f46f438e2c0757f9fd/tokenizer_config.json",
+        "cn": [
+          "https://www.modelscope.cn/models/OpenBMB/VoxCPM2/resolve/8d81fcb3ba8f2aeb5a6ea5c219e9eb9d171e0bac/tokenizer_config.json",
+          "https://hf-mirror.com/OpenBMB/VoxCPM2/resolve/7936080b41163874f38610f46f438e2c0757f9fd/tokenizer_config.json"
+        ],
         "global": "https://huggingface.co/OpenBMB/VoxCPM2/resolve/7936080b41163874f38610f46f438e2c0757f9fd/tokenizer_config.json"
       },
       "size": 5059,

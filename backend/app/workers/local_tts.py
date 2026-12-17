@@ -94,7 +94,20 @@ def load(engine, root, work):
 
         return vox
     if engine == "indextts_25":
-        sys.path.insert(0, str(root))
+        import random
+
+        source = (
+            root / "src/indextts"
+            if (root / "src/indextts").is_dir()
+            else root / "indextts"
+        )
+        shutil.copytree(
+            source,
+            work / "src/indextts",
+            ignore=shutil.ignore_patterns("__pycache__", "tagger_cache"),
+        )
+        os.chdir(work)
+        sys.path.insert(0, str(work / "src"))
         from indextts.infer_v2_5 import IndexTTS2
 
         checkpoints = root / "checkpoints"
@@ -109,7 +122,9 @@ def load(engine, root, work):
         def index(a):
             import soundfile as sf
 
+            random.seed(a["seed"])
             torch.manual_seed(a["seed"])
+            torch.cuda.manual_seed_all(a["seed"])
             path = work / "index.wav"
             pipeline.infer(
                 spk_audio_prompt=a["reference"],
@@ -119,7 +134,7 @@ def load(engine, root, work):
                 verbose=False,
             )
             wave, rate = sf.read(path, dtype="float32")
-            path.unlink()
+            path.unlink(missing_ok=True)
             return rate, wave
 
         return index

@@ -38,14 +38,17 @@ def manifest(engine):
     return ENGINES[engine]
 
 
+def arch():
+    value = platform.machine().lower()
+    return "x86_64" if value in {"amd64", "x86_64"} else value
+
+
 def variant(engine):
     return next(
         (
             v
             for v in manifest(engine)["variants"]
-            if v["platform"] == sys.platform
-            and v["arch"] == platform.machine().lower()
-            and v["python"] == platform.python_version()
+            if v["platform"] == sys.platform and v["arch"] == arch()
         ),
         None,
     )
@@ -55,11 +58,20 @@ def interpreter(root):
     return root / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 
 
-def required(engine):
+def index_entry(root):
+    for candidate in ("src/indextts/infer_v2_5.py", "indextts/infer_v2_5.py"):
+        if (root / candidate).is_file() and (root / candidate).stat().st_size:
+            return candidate
+    return "indextts/infer_v2_5.py"
+
+
+def required(engine, root=None):
     spec = manifest(engine)
     yield from spec.get("required", [])
     if engine == "gpt_sovits_v5":
         yield "src/GPT_SoVITS/TTS_infer_pack/TTS.py"
+    elif engine == "indextts_25":
+        yield index_entry(root) if root else "src/indextts/infer_v2_5.py"
     for artifact in spec["artifacts"]:
         if "members" in artifact:
             for item in artifact["members"]:
@@ -72,7 +84,7 @@ def missing(engine, root):
     files = [
         interpreter(root).relative_to(root).as_posix(),
         ".venv/pyvenv.cfg",
-        *required(engine),
+        *required(engine, root),
     ]
     lib = root / ".venv"
     missing_torch = not (
@@ -89,7 +101,7 @@ def fingerprint(engine, root):
     paths = [
         interpreter(root),
         root / ".venv/pyvenv.cfg",
-        *(root / f for f in required(engine)),
+        *(root / f for f in required(engine, root)),
     ]
     for lib in [root / ".venv/Lib", root / ".venv/lib"]:
         paths.extend(lib.glob("*/site-packages/*.dist-info/METADATA"))
@@ -98,14 +110,15 @@ def fingerprint(engine, root):
         for folder in (
             ["src/GPT_SoVITS"]
             if engine == "gpt_sovits_v5"
-            else ["indextts", "checkpoints"]
+            else ["src/indextts", "indextts", "checkpoints"]
         ):
-            paths.extend(
-                p
-                for p in (root / folder).rglob("*")
-                if p.suffix
-                in {".py", ".pt", ".pth", ".bin", ".safetensors", ".yaml", ".onnx"}
-            )
+            if (root / folder).is_dir():
+                paths.extend(
+                    p
+                    for p in (root / folder).rglob("*")
+                    if p.suffix
+                    in {".py", ".pt", ".pth", ".bin", ".safetensors", ".yaml", ".onnx"}
+                )
     h = hashlib.sha256()
     h.update((Path(__file__).parents[1] / "workers/local_tts.py").read_bytes())
     for p in sorted(set(paths)):

@@ -15,21 +15,41 @@ from ..store import atomic, require
 INDEXES = {
     "torch": {
         "global": "https://download.pytorch.org/whl/cu128",
-        "cn": "https://mirrors.aliyun.com/pytorch-wheels/cu128",
+        "cn": "https://mirrors.nju.edu.cn/pytorch/whl/cu128",
     },
     "pypi": {
         "global": "https://pypi.org/simple",
-        "cn": "https://pypi.tuna.tsinghua.edu.cn/simple",
+        "cn": [
+            "https://pypi.tuna.tsinghua.edu.cn/simple",
+            "https://mirrors.aliyun.com/pypi/simple",
+        ],
     },
 }
+PYTHON_MIRRORS = {
+    "global": None,
+    "cn": "https://registry.npmmirror.com/-/binary/python-build-standalone",
+}
 PROBES = {
-    "torch": ("/torch/", b"torch-2.9.1+cu128-cp312-cp312-manylinux_2_28_x86_64"),
+    "torch": ("/torch/", b"torch-2.9.1+cu128-cp312-cp312"),
     "pypi": ("/soundfile/", b"soundfile-0.14.0"),
 }
 
 
+def probe_marker(spec, channel):
+    suffix, marker = PROBES[channel]
+    if channel == "torch" and spec.get("variants"):
+        v = spec["variants"][0]
+        cp = "cp" + "".join(v["python"].split(".")[:2])
+        marker = f"torch-{v['torch']}-{cp}-{cp}".encode()
+    return suffix, marker
+
+
 class Paused(Exception):
     pass
+
+
+def url_list(entry):
+    return [entry] if isinstance(entry, str) else list(entry)
 
 
 def sources(urls, mode, preferred=None):
@@ -99,9 +119,9 @@ async def probe(spec, mirror="auto", proxy=None):
     async with client(proxy) as http:
         pending = []
         for channel, urls in INDEXES.items():
-            suffix, marker = PROBES[channel]
+            suffix, marker = probe_marker(spec, channel)
             pending.extend(
-                check(http, channel, k, urls[k] + suffix, marker)
+                check(http, channel, k, url_list(urls[k])[0] + suffix, marker)
                 for k in sources(urls, mirror)
             )
         for item in [
@@ -110,7 +130,7 @@ async def probe(spec, mirror="auto", proxy=None):
         ]:
             if item:
                 pending.extend(
-                    check(http, item["channel"], k, item["urls"][k], None)
+                    check(http, item["channel"], k, url_list(item["urls"][k])[0], None)
                     for k in sources(item["urls"], mirror)
                 )
         results = await asyncio.gather(*pending)
@@ -150,14 +170,23 @@ async def download(http, item, folder, mirror, preferred, progress):
     if not choices:
         raise Paused("所选来源没有该资源，请切换来源后恢复")
     reason = "网络中断，请检查连接后恢复"
-    for group in choices * 2:
-        url = item["urls"][group]
+    candidates = [
+        (group, url)
+        for group in choices
+        for url in url_list(item["urls"][group])
+    ]
+    for group, url in candidates * 2:
         offset = part.stat().st_size if part.is_file() else 0
         try:
             meta = json.loads(side.read_bytes())
         except (OSError, ValueError):
             meta = {}
-        if not (0 < offset < size and meta.get("source") == group and meta.get("etag")):
+        if not (
+            0 < offset < size
+            and meta.get("source") == group
+            and meta.get("url", url) == url
+            and meta.get("etag")
+        ):
             offset = 0
         headers = (
             {"Range": f"bytes={offset}-", "If-Range": meta["etag"]} if offset else {}
@@ -191,6 +220,7 @@ async def download(http, item, folder, mirror, preferred, progress):
                         json.dumps(
                             dict(
                                 source=group,
+                                url=url,
                                 etag=etag if not etag.startswith("W/") else "",
                             )
                         ).encode(),
