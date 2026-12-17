@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "engine_id": "voxcpm2",
+  "title": "VoxCPM2",
+  "engine_version": "2.0.3",
+  "adapter_version": 2,
+  "source_commit": null,
+  "source_archive": null,
+  "variants": [
+    {
+      "platform": "linux",
+      "arch": "x86_64",
+      "python": "3.12.3",
+      "torch": "2.9.1+cu128",
+      "torchaudio": "2.9.1+cu128",
+      "precision": "bf16",
+      "locks": {
+        "torch": {
+          "path": "torch-2.9.1-cu128.lock",
+          "size": 4257,
+          "sha256": "2956db9109ecf7ba3153e462445c113876c6944cf821c8308de6a06806866318"
+        },
+        "pypi": {
+          "path": "voxcpm2.lock",
+          "size": 321353,
+          "sha256": "7248493f2c9be808ff51c6fa152c3a11da591d230eb52a752620c124a11047c1"
+        }
+      }
+    }
+  ],
+  "artifacts": [
+    {
+      "channel": "model",
+      "path": "models/VoxCPM2/audiovae.pth",
+      "urls": {
+        "cn": "https://hf-mirror.com/OpenBMB/VoxCPM2/resolve/7936080b41163874f38610f46f438e2c0757f9fd/audiovae.pth",
+        "global": "https://huggingface.co/OpenBMB/VoxCPM2/resolve/7936080b41163874f38610f46f438e2c0757f9fd/audiovae.pth"
+      },
+      "size": 376951122,
+      "sha256": "94b5d51e107e0507d4acc976cfdadb64edd6fd06d1f751dadbf2fd1594274bf1"
+    },
+    {
+      "channel": "model",
+      "path": "models/VoxCPM2/config.json",
+      "urls": {
+        "cn": "https://hf-mirror.com/OpenBMB/VoxCPM2/resolve/7936080b41163874f38610f46f438e2c0757f9fd/config.json",
+        "global": "https://huggingface.co/OpenBMB/VoxCPM2/resolve/7936080b41163874f38610f46f438e2c0757f9fd/config.json"
+      },
+      "size": 4336,
+      "sha256": "405f0dcd92f7feba6011ed4eac5c8d4f74cba9712f07fd5cfa3063bbdd95402c"
+    },
+    {
+      "channel": "model",
+      "path": "models/VoxCPM2/model.safetensors",
+      "urls": {
+        "cn": "https://hf-mirror.com/OpenBMB/VoxCPM2/resolve/7936080b41163874f38610f46f438e2c0757f9fd/model.safetensors",
+        "global": "https://huggingface.co/OpenBMB/VoxCPM2/resolve/7936080b41163874f38610f46f438e2c0757f9fd/model.safetensors"
+      },
+      "size": 4580080592,
+      "sha256": "f7f964cfa9da23653baec6e6f7750719977ad944ed9f95fe52fe3a620506891d"
+    },
+    {
+      "channel": "model",
+      "path": "models/VoxCPM2/special_tokens_map.json",
+      "urls": {
+        "cn": "https://hf-mirror.com/OpenBMB/VoxCPM2/resolve/7936080b41163874f38610f46f438e2c0757f9fd/special_tokens_map.json",
+        "global": "https://huggingface.co/OpenBMB/VoxCPM2/resolve/7936080b41163874f38610f46f438e2c0757f9fd/special_tokens_map.json"
+      },
+      "size": 1632,
+      "sha256": "068594063e37662c02b21acf42ebb334ef6a74fb810e68a2368f88f08351de76"
+    },
+    {
+      "channel": "model",
+      "path": "models/VoxCPM2/tokenization_voxcpm2.py",
+      "urls": {
+        "cn": "https://hf-mirror.com/OpenBMB/VoxCPM2/resolve/7936080b41163874f38610f46f438e2c0757f9fd/tokenization_voxcpm2.py",
+        "global": "https://huggingface.co/OpenBMB/VoxCPM2/resolve/7936080b41163874f38610f46f438e2c0757f9fd/tokenization_voxcpm2.py"
+      },
+      "size": 2895,
+      "sha256": "84489ea32b6ee0cae22ed5480cacb6df85c46624c3119be9a2021c3649a12729"
+    },
+    {
+      "channel": "model",
+      "path": "models/VoxCPM2/tokenizer.json",
+      "urls": {
+        "cn": "https://hf-mirror.com/OpenBMB/VoxCPM2/resolve/7936080b41163874f38610f46f438e2c0757f9fd/tokenizer.json",
+        "global": "https://huggingface.co/OpenBMB/VoxCPM2/resolve/7936080b41163874f38610f46f438e2c0757f9fd/tokenizer.json"
+      },
+      "size": 3676772,
+      "sha256": "f8984687e4a92a3503d521396d454b7d68e9fdaab2a0288eb3536c7c1aa4bc20"
+    },
+    {
+      "channel": "model",
+      "path": "models/VoxCPM2/tokenizer_config.json",
+      "urls": {
+        "cn": "https://hf-mirror.com/OpenBMB/VoxCPM2/resolve/7936080b41163874f38610f46f438e2c0757f9fd/tokenizer_config.json",
+        "global": "https://huggingface.co/OpenBMB/VoxCPM2/resolve/7936080b41163874f38610f46f438e2c0757f9fd/tokenizer_config.json"
+      },
+      "size": 5059,
+      "sha256": "e78a3ebb48a0b9437efd1823b6b726c823da89e49dd8bcc90c02419d9baa772b"
+    }
+  ],
+  "resources": {
+    "recommended_vram_gib": 8,
+    "estimated_peak_gib": 20
+  },
+  "capabilities": {
+    "reference": true,
+    "prompt": false,
+    "languages": [
+      "all_zh"
+    ],
+    "seed": true
+  },
+  "smoke_test": {
+    "text": "你好，今天是演播测试。",
+    "sample_rate": 48000,
+    "timeout": 120
+  }
+}

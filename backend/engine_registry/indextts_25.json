@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "engine_id": "indextts_25",
+  "title": "IndexTTS 2.5",
+  "engine_version": "2.5",
+  "adapter_version": 2,
+  "variants": [],
+  "artifacts": [],
+  "required": [
+    "indextts/infer_v2_5.py",
+    "checkpoints/config.yaml",
+    "checkpoints/codec.pth",
+    "checkpoints/hf_cache/campplus_cn_common.bin",
+    "checkpoints/hf_cache/w2v-bert-2.0/config.json",
+    "checkpoints/hf_cache/bigvgan/config.json"
+  ],
+  "resources": {"recommended_vram_gib": 6, "estimated_peak_gib": 20},
+  "capabilities": {"reference": true, "prompt": false, "languages": ["all_zh"], "seed": true},
+  "smoke_test": {"text": "你好，今天是演播测试。", "sample_rate": 48000, "timeout": 120}
+}

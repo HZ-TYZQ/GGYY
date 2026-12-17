@@ -54,7 +54,24 @@ class Stage(Model):
         return self
 
 
+class Registration(Model):
+    engine_id: Engine
+    root_path: str
+    python_path: str
+    ownership: Literal["external", "managed"]
+    status: Literal["pending_test", "ready"] = "pending_test"
+    verified_at: str | None = None
+    fingerprint: Digest | None = None
+
+
+class TTSSettings(Model):
+    engines: dict[Id, Registration] = {}
+    pending: dict[Id, Registration] = {}
+    default_selected: bool = False
+
+
 class Settings(Document):
+    tts: TTSSettings = Field(default_factory=TTSSettings)
     default_engine: Engine = "manual"
     render: Stage = Field(default_factory=Stage)
     gpu_mode: Literal["auto", "hardware", "swiftshader"] = "auto"

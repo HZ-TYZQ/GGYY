@@ -43,9 +43,15 @@ def build(store, project, strict=True):
     hop = SR // fps
     start = project.intro_ms * 48
     segments = []
-    fp = (
-        tts.fingerprint(project.engine_id) if project.engine_id in tts.ENGINES else None
-    )
+    fp = None
+    if project.engine_id in tts.registry.ENGINES and any(
+        line.audio_source == "tts" for line in project.lines
+    ):
+        try:
+            _, fp = tts.registry.verified(store, project.engine_id)
+        except HTTPException:
+            if strict:
+                raise
     build_id = uid()
     destination = base / "builds" / build_id
     with tempfile.TemporaryDirectory(dir=store.base / "tmp") as tmp:

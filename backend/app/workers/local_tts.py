@@ -2,7 +2,9 @@
 
 import json
 import os
+import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 
@@ -12,7 +14,22 @@ def load(engine, root, work):
     if not torch.cuda.is_available():
         raise RuntimeError("CUDA 不可用")
     if engine == "gpt_sovits_v5":
-        src = root / "src"
+        # Upstream regenerates dictionaries next to its sources. Keep those writes private.
+        src = work / "src"
+        shutil.copytree(
+            root / "src",
+            src,
+            ignore=shutil.ignore_patterns(
+                ".git", "__pycache__", "pretrained_models", "G2PWModel"
+            ),
+        )
+        for folder in ["GPT_SoVITS/pretrained_models", "GPT_SoVITS/text/G2PWModel"]:
+            if os.name == "nt":
+                shutil.copytree(root / "src" / folder, src / folder)
+            else:
+                (src / folder).symlink_to(
+                    root / "src" / folder, target_is_directory=True
+                )
         os.chdir(src)
         sys.path[:0] = [str(src), str(src / "GPT_SoVITS")]
         from TTS_infer_pack.TTS import TTS, TTS_Config
@@ -51,7 +68,7 @@ def load(engine, root, work):
     if engine == "voxcpm2":
         from voxcpm import VoxCPM
 
-        if not torch.cuda.is_bf16_supported():
+        if not torch.cuda.is_bf16_supported(including_emulation=False):
             raise RuntimeError("BF16 不可用")
         prior = torch.get_default_dtype()
         try:
@@ -76,10 +93,40 @@ def load(engine, root, work):
             )
 
         return vox
+    if engine == "indextts_25":
+        sys.path.insert(0, str(root))
+        from indextts.infer_v2_5 import IndexTTS2
+
+        checkpoints = root / "checkpoints"
+        pipeline = IndexTTS2(
+            cfg_path=str(checkpoints / "config.yaml"),
+            model_dir=str(checkpoints),
+            device="cuda:0",
+            use_bf16=torch.cuda.is_bf16_supported(including_emulation=False),
+            use_cuda_kernel=False,
+        )
+
+        def index(a):
+            import soundfile as sf
+
+            torch.manual_seed(a["seed"])
+            path = work / "index.wav"
+            pipeline.infer(
+                spk_audio_prompt=a["reference"],
+                text=a["text"],
+                lang="ZH",
+                output_path=str(path),
+                verbose=False,
+            )
+            wave, rate = sf.read(path, dtype="float32")
+            path.unlink()
+            return rate, wave
+
+        return index
     raise ValueError("引擎未配置")
 
 
-def main():
+def main(work):
     pipe = os.fdopen(os.dup(1), "w", encoding="utf8")
     os.dup2(2, 1)
 
@@ -90,11 +137,23 @@ def main():
     import soundfile as sf
 
     try:
-        synth = load(sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3]))
+        import torch
+        import torchaudio
+
+        if torch.__version__.split("+")[0] != torchaudio.__version__.split("+")[0]:
+            raise RuntimeError("PyTorch 与 torchaudio 版本不匹配")
+        torch.ones(1, device="cuda:0").sum().item()
+        synth = load(sys.argv[1], Path(sys.argv[2]), work)
     except Exception as exc:
         send(ok=False, error=type(exc).__name__)
         return
-    send(ok=True, ready=True)
+    send(
+        ok=True,
+        ready=True,
+        engine=sys.argv[1],
+        fingerprint=sys.argv[4],
+        capabilities=["synthesize"],
+    )
     for raw in sys.stdin:
         request = json.loads(raw)
         try:
@@ -114,4 +173,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    with tempfile.TemporaryDirectory(dir=sys.argv[3]) as folder:
+        main(Path(folder))

@@ -182,7 +182,10 @@ class StudioTests(unittest.TestCase):
         ).raise_for_status()
         p = self.project
         p["engine_id"] = "gpt_sovits_v5"
-        with patch.object(tts.Worker, "synthesize", return_value=tone()) as mock:
+        with (
+            patch.object(tts.registry, "verified", return_value=(self.root, "a" * 64)),
+            patch.object(tts.Worker, "synthesize", return_value=tone()) as mock,
+        ):
             for field, value, calls in [
                 ("seed", 42, 1),
                 ("pause_after_ms", 0, 1),

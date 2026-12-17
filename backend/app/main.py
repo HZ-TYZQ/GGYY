@@ -14,6 +14,7 @@ from .schemas import Character, Project, Settings, Voice, check_id, uid
 from .services import (
     cdp,
     character_scanner,
+    models,
     render,
     script_parser,
     timeline_builder,
@@ -30,6 +31,7 @@ def create_app(data=None):
     @asynccontextmanager
     async def lifespan(app):
         yield
+        await installer.shutdown()
         await shutdown()
         await worker.unload()
 
@@ -102,7 +104,21 @@ def create_app(data=None):
 
     @app.put("/api/settings")
     def save_settings(settings: Settings):
-        return store.save("settings", settings)
+        def apply(current):
+            require(settings.revision == current.revision, "设置已更新，请刷新", 409)
+            require(
+                settings.tts == current.tts
+                and settings.default_engine == current.default_engine,
+                "请通过模型中心修改引擎登记和默认项",
+                422,
+            )
+            current.render, current.gpu_mode, current.mirror = (
+                settings.render,
+                settings.gpu_mode,
+                settings.mirror,
+            )
+
+        return store.update_settings(apply)
 
     @app.post("/api/demo")
     def bootstrap():
@@ -302,6 +318,7 @@ def create_app(data=None):
 
     lock = asyncio.Lock()
     worker = tts.register(app, store, lock)
+    installer = models.register(app, store, lock, worker)
     shutdown = render.register(app, store, port, lock, worker.unload)
     dist = ROOT / "frontend/dist"
     if dist.exists():

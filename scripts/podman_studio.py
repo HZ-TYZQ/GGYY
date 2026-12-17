@@ -42,7 +42,12 @@ class LocalServer(socketserver.ThreadingTCPServer):
 def main():
     with LocalServer(("127.0.0.1", PORT), Bridge) as server:
         env = ["-e", f"GGYY_PORT={PORT}"]
-        for name in ("GGYY_SOVITS_DIR", "GGYY_VOXCPM_DIR", "GGYY_DATA_DIR"):
+        for name in (
+            "GGYY_SOVITS_DIR",
+            "GGYY_VOXCPM_DIR",
+            "GGYY_INDEXTTS_DIR",
+            "GGYY_DATA_DIR",
+        ):
             if name in os.environ:
                 env += ["-e", name]
         cmd = [

@@ -5,6 +5,7 @@ from threading import RLock
 from typing import ClassVar
 
 from fastapi import HTTPException
+from filelock import FileLock
 from pydantic import ValidationError
 
 from .schemas import Character, Project, Settings, check_id, uid
@@ -103,6 +104,12 @@ class Store:
                         }
                     )
         return rows
+
+    def update_settings(self, change):
+        with self.lock, FileLock(self.base / "tmp/settings.lock", timeout=5):
+            current = self.read("settings")
+            change(current)
+            return self.save("settings", current)
 
     def save(self, kind, obj, create=False):
         with self.lock:
