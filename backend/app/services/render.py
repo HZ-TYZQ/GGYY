@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse, StreamingResponse
 
 from ..schemas import RESOLUTIONS, check_id, uid
 from ..store import atomic, inside, require
-from . import cdp, timeline_builder
+from . import cdp, ffmpeg_installer, timeline_builder
 from .character_scanner import EXTENSIONS
 
 OUTPUT = {
@@ -162,9 +162,12 @@ def register(app, store, port, resource_lock, release):
                         raise RuntimeError(result)
                     await asyncio.sleep(0.2)
             codec = "mjpeg" if stage.format == "mp4" else "png"
+            ffmpeg_exe = ffmpeg_installer.tool_path("ffmpeg", store)
+            ffprobe_exe = ffmpeg_installer.tool_path("ffprobe", store)
+            require(ffmpeg_exe and ffprobe_exe, "请先在模型中心安装 FFmpeg 与 FFprobe", 409)
             with (folder / "encode.log").open("wb") as log:
                 proc = await asyncio.create_subprocess_exec(
-                    "ffmpeg",
+                    ffmpeg_exe,
                     "-v",
                     "error",
                     "-f",
@@ -204,7 +207,7 @@ def register(app, store, port, resource_lock, release):
                     await cdp.stop(proc)
         write(job, state="verifying")
         probe = await asyncio.create_subprocess_exec(
-            "ffprobe",
+            ffprobe_exe,
             "-v",
             "error",
             "-show_streams",
@@ -263,9 +266,10 @@ def register(app, store, port, resource_lock, release):
 
     @app.post("/api/render/jobs", status_code=202)
     async def start(project_id: str = Body(), revision: int = Body()):
+        ff = ffmpeg_installer.status(store)
         require(
-            shutil.which("ffmpeg") and shutil.which("ffprobe") and cdp.browser_path(),
-            "请安装 FFmpeg、FFprobe 和 Chrome",
+            ff["ffmpeg"] and ff["ffprobe"] and cdp.browser_path(),
+            "请先安装 FFmpeg、FFprobe 和 Chrome / Edge 浏览器",
             409,
         )
         job, stage = await asyncio.to_thread(snapshot, project_id, revision)
@@ -342,8 +346,10 @@ def register(app, store, port, resource_lock, release):
                     "[bg]format=gray,geq=lum='90+30*mod(floor(X/20)+floor(Y/20),2)',format=rgb24[grid];"
                     "[grid][fg]overlay=format=auto,format=yuv420p[v]"
                 )
+                ffmpeg_exe = ffmpeg_installer.tool_path("ffmpeg", store)
+                require(ffmpeg_exe, "无法生成预览，请先安装 FFmpeg 或直接下载原片", 409)
                 proc = await asyncio.create_subprocess_exec(
-                    "ffmpeg",
+                    ffmpeg_exe,
                     "-nostdin",
                     "-y",
                     "-v",

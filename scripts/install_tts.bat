@@ -1,6 +1,6 @@
 @echo off
 setlocal
+chcp 65001 >nul
 cd /d "%~dp0.."
-if not defined GGYY_PYTHON set "GGYY_PYTHON=.venv\Scripts\python.exe"
-"%GGYY_PYTHON%" -m backend.app.install_tts %*
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0bootstrap.ps1" -Mode cli %*
 exit /b %errorlevel%

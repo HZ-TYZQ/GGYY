@@ -15,6 +15,7 @@ from .schemas import Character, Project, Settings, Voice, check_id, uid
 from .services import (
     cdp,
     character_scanner,
+    ffmpeg_installer,
     models,
     render,
     script_parser,
@@ -92,9 +93,9 @@ def create_app(data=None):
 
     @app.get("/api/system/status")
     def status():
+        ff = ffmpeg_installer.status(store)
         return {
-            "ffmpeg": bool(shutil.which("ffmpeg")),
-            "ffprobe": bool(shutil.which("ffprobe")),
+            **ff,
             "browser": bool(cdp.browser_path()),
         }
 

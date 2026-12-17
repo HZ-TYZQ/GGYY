@@ -12,10 +12,11 @@ from fastapi.testclient import TestClient
 
 from backend.app.main import create_app
 from backend.app.services import engine_registry as reg
+from backend.app.services import ffmpeg_installer
 from backend.app.services import model_download as net
 from backend.app.services import tts
 from backend.app.services import tts_installer as install
-from backend.app.store import Store
+from backend.app.store import ROOT, Store
 from backend.tests.test_studio import archive, tone
 
 ENGINE = "voxcpm2"
@@ -127,6 +128,94 @@ class RegistryTests(unittest.TestCase):
                     for line in path.read_text().replace("\\\n", "").splitlines():
                         self.assertIn("==", line)
                         self.assertIn("--hash=sha256:", line)
+
+    def test_indextts_cross_python_variant_and_layouts(self):
+        v = reg.variant("indextts_25")
+        self.assertIsNotNone(v)
+        self.assertEqual(v["python"], "3.11.13")
+        suffix, marker = net.probe_marker(reg.manifest("indextts_25"), "torch")
+        self.assertEqual(suffix, "/torch/")
+        self.assertIn(b"torch-2.8.0+cu128-cp311-cp311", marker)
+
+        managed_root = self.base / "managed_index"
+        for path in [
+            reg.interpreter(managed_root),
+            managed_root / ".venv/pyvenv.cfg",
+            managed_root / ".venv/lib/python3.11/site-packages/torch/__init__.py",
+            *(managed_root / p for p in reg.required("indextts_25")),
+        ]:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"fixture")
+        self.assertEqual(reg.missing("indextts_25", managed_root), [])
+        fp1 = reg.fingerprint("indextts_25", managed_root)
+        (managed_root / "src/indextts/infer_v2_5.py").write_bytes(b"updated")
+        self.assertNotEqual(fp1, reg.fingerprint("indextts_25", managed_root))
+
+    def test_bootstrap_and_ffmpeg_manifests_and_install_route(self):
+        boot = json.loads((ROOT / "backend/bootstrap_manifest.json").read_bytes())
+        lock_path = ROOT / boot["backend_lock"]["path"]
+        self.assertTrue(lock_path.is_file())
+        self.assertEqual(
+            hashlib.sha256(lock_path.read_bytes()).hexdigest(),
+            boot["backend_lock"]["sha256"],
+        )
+        for line in lock_path.read_text().replace("\\\n", "").splitlines():
+            stripped = line.strip()
+            if stripped and not stripped.startswith("#"):
+                self.assertIn("==", stripped)
+                self.assertIn("--hash=sha256:", stripped)
+
+        with patch.dict("os.environ", {"GGYY_DISABLE_SYSTEM_FFMPEG": "1"}):
+            sys_status = self.c.get("/api/system/status").json()
+            self.assertFalse(sys_status["ffmpeg"])
+            self.assertFalse(sys_status["ffprobe"])
+
+        import gzip
+
+        async def fake_download(http, item, folder, mirror, preferred, progress):
+            folder.mkdir(parents=True, exist_ok=True)
+            out = folder / item["sha256"]
+            with gzip.open(out, "wb") as gz:
+                gz.write(b"#!/bin/sh\nexit 0\n")
+            return out
+
+        with (
+            patch.object(net, "download", fake_download),
+            patch.object(ffmpeg_installer, "verify_binaries", return_value=(True, [])),
+        ):
+            res = self.c.post("/api/models/ffmpeg/install", json={"mirror": "cn"})
+            self.assertEqual(res.status_code, 200, res.text)
+            self.assertTrue(res.json()["ffmpeg"])
+            self.assertTrue(res.json()["ffprobe"])
+            self.assertTrue((self.store.base / "bin" / ffmpeg_installer.exe_name("ffmpeg")).is_file())
+            self.assertTrue((self.store.base / "bin" / "FFMPEG-LICENSE.txt").is_file())
+
+    def test_release_builder_allowlist_and_no_secrets(self):
+        import tarfile
+        import zipfile
+        from scripts import build_release
+
+        out = self.base / "release"
+        manifest = build_release.build_all(out, "v1.0.0")
+        self.assertEqual(len(manifest["packages"]), 2)
+        self.assertTrue((out / "SHA256SUMS.txt").is_file())
+
+        win_zip = out / "GGYY-Live2D-Studio-v1.0.0-windows-x64.zip"
+        lin_tgz = out / "GGYY-Live2D-Studio-v1.0.0-linux-x64.tar.gz"
+        with zipfile.ZipFile(win_zip) as zf:
+            names = zf.namelist()
+            self.assertTrue(any(n.endswith("/start.bat") for n in names))
+            self.assertTrue(any(n.endswith("/frontend/dist/index.html") for n in names))
+            self.assertTrue(any(n.endswith("/frontend/dist/render-stage.html") for n in names))
+            self.assertTrue(any(n.endswith("/frontend/dist/slot.html") for n in names))
+            self.assertTrue(any(n.endswith("/frontend/dist/live2dcubismcore.min.js") for n in names))
+            self.assertTrue(any(n.endswith("/docs/DELIVERY_GUIDE.md") for n in names))
+            self.assertFalse(any("DEEPSEEK_API_KEY" in n or "/Legacy/" in n or "/model/" in n for n in names))
+            self.assertFalse(any(n.endswith(".wav") or n.endswith(".mp4") or n.endswith(".moc3") for n in names))
+        with tarfile.open(lin_tgz, "r:gz") as tf:
+            members = {m.name: m for m in tf.getmembers()}
+            start_entry = next(m for k, m in members.items() if k.endswith("/start.sh"))
+            self.assertEqual(start_entry.mode & 0o755, 0o755)
 
 
 class Tasks(unittest.IsolatedAsyncioTestCase):

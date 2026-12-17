@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "python_target": "3.12",
+  "backend_lock": {
+    "path": "backend/backend.lock",
+    "sha256": "8f4c559e6905aa2931dda4af021d45bf2d90e2e3435cd938486d8b0be586f543"
+  },
+  "python_mirrors": {
+    "cn": "https://registry.npmmirror.com/-/binary/python-build-standalone"
+  },
+  "pypi_indexes": {
+    "cn": [
+      "https://pypi.tuna.tsinghua.edu.cn/simple",
+      "https://mirrors.aliyun.com/pypi/simple"
+    ],
+    "global": [
+      "https://pypi.org/simple"
+    ]
+  },
+  "uv": {
+    "version": "0.13.17",
+    "linux_x86_64": {
+      "wheel": {
+        "filename": "uv-0.13.17-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "member": "uv-0.13.17.data/scripts/uv",
+        "size": 18176458,
+        "sha256": "e7e1c02b0855c86a7c13c35eaf41392b81d94de407e325d34a3e1ab733edfc32",
+        "urls": {
+          "cn": "https://pypi.tuna.tsinghua.edu.cn/packages/7d/8e/9a205ae3201d5fcb6665900ed9b5ff0b02938787ce88668c40cf5b8800c4/uv-0.13.17-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+          "global": "https://files.pythonhosted.org/packages/7d/8e/9a205ae3201d5fcb6665900ed9b5ff0b02938787ce88668c40cf5b8800c4/uv-0.13.17-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl"
+        }
+      },
+      "tar_gz": {
+        "filename": "uv-x86_64-unknown-linux-gnu.tar.gz",
+        "member": "uv-x86_64-unknown-linux-gnu/uv",
+        "size": 17621584,
+        "sha256": "aed32e5d7f83da8d91dc5cd266791282eb2c4d0393ae825d26786d1cf72ac55c",
+        "urls": {
+          "global": "https://github.com/astral-sh/uv/releases/download/0.13.17/uv-x86_64-unknown-linux-gnu.tar.gz"
+        }
+      }
+    },
+    "win32_x86_64": {
+      "wheel": {
+        "filename": "uv-0.13.17-py3-none-win_amd64.whl",
+        "member": "uv-0.13.17.data/scripts/uv.exe",
+        "size": 16239117,
+        "sha256": "fca08cd01f184648b77bd260809d6d536ec3ebf4d38e143618000630366b1b16",
+        "urls": {
+          "cn": "https://pypi.tuna.tsinghua.edu.cn/packages/26/a1/b803c73a9ad6e224bb63f13d3bc8a41372e9f071732fd5084505a9eac425/uv-0.13.17-py3-none-win_amd64.whl",
+          "global": "https://files.pythonhosted.org/packages/26/a1/b803c73a9ad6e224bb63f13d3bc8a41372e9f071732fd5084505a9eac425/uv-0.13.17-py3-none-win_amd64.whl"
+        }
+      },
+      "zip": {
+        "filename": "uv-x86_64-pc-windows-msvc.zip",
+        "member": "uv.exe",
+        "size": 16144625,
+        "sha256": "36f0b1614657755db8782842a627bc56f293a6275cfc5d14fa2d62b215646a55",
+        "urls": {
+          "global": "https://github.com/astral-sh/uv/releases/download/0.13.17/uv-x86_64-pc-windows-msvc.zip"
+        }
+      }
+    }
+  }
+}

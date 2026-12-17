@@ -65,6 +65,8 @@ export function Models({
   defaultMirror,
   workshop,
   service,
+  health,
+  setHealth,
 }: {
   characters: Person[]
   run: (f: () => Promise<void>) => Promise<void>
@@ -74,6 +76,8 @@ export function Models({
   defaultMirror: string
   workshop: () => void
   service: () => void
+  health?: any
+  setHealth?: (data: any) => void
 }) {
   const [jobs, setJobs] = useState<Job[]>([]),
     [voice, select] = useState(''),
@@ -93,14 +97,16 @@ export function Models({
   const device = engines[0]
   const opts = { mirror, proxy: proxy || null }
   async function refresh() {
-    const [data, records, settings] = await Promise.all([
+    const [data, records, settings, sys] = await Promise.all([
       api('models/catalog'),
       api('models/jobs'),
       api('settings'),
+      api('system/status'),
     ])
     catalog(data)
     setJobs(records)
     configure(settings)
+    setHealth?.(sys)
   }
   function action(name: string, path: string, body?: unknown, method = 'POST') {
     void run(async () => {
@@ -160,10 +166,31 @@ export function Models({
   }
   return (
     <div className="stack models">
+      {health && (!health.ffmpeg || !health.ffprobe) && (
+        <section className="row wrap">
+          <div>
+            <h2>视频编码工具未就绪（FFmpeg / FFprobe）</h2>
+            <p>
+              当前缺少便携版编码器，视频导出与透明预览暂不可用；剧本编辑与角色工坊不受影响。
+            </p>
+          </div>
+          <div className="spacer" />
+          <button
+            className="primary"
+            disabled={!!pending}
+            onClick={() => action('ffmpeg', 'ffmpeg/install', opts)}
+          >
+            {pending === 'ffmpeg' ? '正在安装 FFmpeg…' : '一键安装便携版 FFmpeg'}
+          </button>
+        </section>
+      )}
       <section>
         <div className="row wrap">
           <h2>本机配音引擎</h2>
           <div className="spacer" />
+          {health?.ffmpeg && health?.ffprobe && (
+            <small className="offline">FFmpeg 就绪</small>
+          )}
           {device && (
             <small>
               可用磁盘 {(device.free_bytes / 1024 ** 3).toFixed(1)} GiB

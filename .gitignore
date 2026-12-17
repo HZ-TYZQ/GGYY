@@ -94,6 +94,7 @@ Thumbs.db
 /data/*
 !/data/.gitkeep
 /bin/
+/dist_release/
 /frontend/public/live2dcubismcore.min.js
 
 # Local PoC archive (recoverable from ad44587)

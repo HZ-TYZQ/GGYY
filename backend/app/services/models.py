@@ -9,6 +9,7 @@ from pydantic import SecretStr
 from ..schemas import Id, Model
 from ..store import require
 from . import engine_registry as reg
+from . import ffmpeg_installer
 from . import model_download as net
 from . import tts, tts_installer
 
@@ -77,6 +78,10 @@ def register(app, store, lock, worker):
         j = manager.current(key)
         opts = options or Options(mirror=j["mirror"])
         return manager.start(j["engine_id"], opts.mirror, opts.address(), key)
+
+    @app.post("/api/models/ffmpeg/install")
+    async def install_ffmpeg(options: Options = Options()):
+        return await ffmpeg_installer.install(store, options.mirror, options.address())
 
     @app.post("/api/models/{engine}/install", status_code=202)
     async def install(engine: str, options: Options = Options()):

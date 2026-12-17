@@ -304,6 +304,27 @@ function App() {
           {message}　×
         </div>
       )}
+      {health && (!health.ffmpeg || !health.ffprobe || !health.browser) && (
+        <div className="bar">
+          {!health.ffmpeg || !health.ffprobe ? (
+            <>
+              <small>
+                环境提醒：缺少完整的 FFmpeg / FFprobe，视频导出暂不可用（剧本与角色功能正常）。
+              </small>
+              {page !== '模型中心' && (
+                <button className="link" onClick={() => go('模型中心')}>
+                  去模型中心一键补齐 →
+                </button>
+              )}
+            </>
+          ) : null}
+          {!health.browser ? (
+            <small>
+              环境提醒：未检测到 Chrome / Edge / Chromium 浏览器，导出成片前请先安装浏览器。
+            </small>
+          ) : null}
+        </div>
+      )}
       <main>
         {page === '演播台' &&
           (p && scene ? (
@@ -795,6 +816,8 @@ function App() {
             defaultMirror={settings?.mirror ?? 'auto'}
             workshop={() => go('角色工坊')}
             service={() => go('系统设置')}
+            health={health}
+            setHealth={setHealth}
           />
         )}
         {page === '导出中心' && (

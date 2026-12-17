@@ -9,7 +9,7 @@ import sys
 from fastapi import HTTPException
 
 from .services import engine_registry as reg
-from .services import tts, tts_installer
+from .services import ffmpeg_installer, tts, tts_installer
 from .store import ROOT, Store, require
 
 
@@ -23,7 +23,7 @@ def parse(argv):
     parser.add_argument("--character")
     parser.add_argument("--voice")
     group = parser.add_mutually_exclusive_group()
-    for name in ["list", "dry-run", "verify", "adopt", "jobs"]:
+    for name in ["list", "dry-run", "verify", "adopt", "jobs", "ffmpeg"]:
         group.add_argument("--" + name, action="store_true")
     group.add_argument("--resume", metavar="任务ID")
     group.add_argument("--cancel", metavar="任务ID")
@@ -41,7 +41,14 @@ def parse(argv):
             args.mirror = (
                 input("镜像 auto / cn / global（回车自动） ").strip() or "auto"
             )
-    if not (args.engine or args.list or args.jobs or args.cancel or args.resume):
+    if not (
+        args.engine
+        or args.list
+        or args.jobs
+        or args.cancel
+        or args.resume
+        or args.ffmpeg
+    ):
         parser.error("请指定 --engine")
     return args
 
@@ -57,6 +64,12 @@ async def main(argv):
     engine = args.engine
     if args.list:
         return show(reg.catalog(store))
+    if args.ffmpeg:
+        return show(
+            await ffmpeg_installer.install(
+                store, args.mirror, args.proxy or os.getenv("GGYY_INSTALL_PROXY")
+            )
+        )
     if args.jobs:
         return show(manager.jobs())
     if args.cancel:
