@@ -55,6 +55,7 @@ export function Player(props: Props) {
     p.cast.left.character_id,
     p.cast.right.character_id,
     p.stage.resolution,
+    p.stage.fps,
     generation,
   ])
   function draw(sec: number, force = false) {
@@ -120,7 +121,7 @@ export function Player(props: Props) {
       reload((x) => x + 1)
       return
     }
-    draw(sec, true)
+    draw(sec)
   }
   useEffect(() => {
     const seg = t?.segments.find((item) => item.line_id === seek?.id)

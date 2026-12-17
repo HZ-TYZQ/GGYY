@@ -114,6 +114,7 @@ export class Compositor {
           mouth: talking ? (active.mouth_curve[local] ?? 0) : 0,
           blink,
           time,
+          warmup: f < 0,
           head:
             (side === 'left' ? 1 : -1) *
             ((talking ? 3 : 6) + Math.sin(time * 0.8)),

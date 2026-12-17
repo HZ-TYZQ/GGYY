@@ -10,6 +10,7 @@ export type Frame = {
   head: number
   transition: number
   fadeStart?: boolean
+  warmup?: boolean
 }
 export type Controller = {
   init: (
@@ -83,6 +84,7 @@ const controller: Controller = {
     events.on('afterMotionUpdate', apply)
     events.on('beforeModelUpdate', apply)
     let elapsed = 0
+    let previousTime: number | undefined
     controller.draw = (frame, dt, render) => {
       const { slot, emotion, mouth, blink, time, head, transition, fadeStart } =
         frame
@@ -102,7 +104,9 @@ const controller: Controller = {
       }
       Object.assign(target, emotion?.params)
       Object.keys(target).forEach((id) => tracked.add(id))
-      if (fadeStart || transition === 0) origin = last
+      const repeat = !frame.warmup && previousTime === time
+      if (!repeat && (fadeStart || transition === 0)) origin = last
+      previousTime = frame.warmup ? undefined : time
       const values: Record<string, number> = {}
       for (const id of tracked) {
         if (!Object.hasOwn(defaults, id)) continue
@@ -124,10 +128,16 @@ const controller: Controller = {
       for (const [id, v] of Object.entries(dynamic))
         if (!(id in target)) values[id] = v
       values[c.mouth_param] = mouth * (slot.mouth_max ?? c.mouth_max)
-      controller.values = values
-      // Advance Cubism even when seeking past a frame, but skip GPU readback.
-      elapsed += dt
-      model.internalModel.update(dt, elapsed)
+      // A layout redraw may change parameters, but it must not advance physics.
+      if (
+        !repeat ||
+        Object.keys(values).some((id) => values[id] !== controller.values[id])
+      ) {
+        controller.values = values
+        const delta = repeat ? 0 : dt
+        elapsed += delta
+        model.internalModel.update(delta, elapsed)
+      }
       if (render) app.renderer.render(app.stage)
       return app.view as HTMLCanvasElement
     }
