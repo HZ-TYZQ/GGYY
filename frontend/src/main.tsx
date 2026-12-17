@@ -12,6 +12,7 @@ import {
   type Stage,
 } from './types'
 import { Player } from './Player'
+import { Models, type Engine } from './Models'
 import { Characters } from './Characters'
 import './studio.css'
 
@@ -33,7 +34,7 @@ function App() {
     [settings, configure] = useState<any>(),
     [health, setHealth] = useState<any>()
   const [jobs, history] = useState<any[]>([]),
-    [engines, catalog] = useState<any[]>([])
+    [engines, catalog] = useState<Engine[]>([])
   const current = useRef<Project | undefined>(undefined),
     version = useRef(0),
     saved = useRef(0)
@@ -163,7 +164,6 @@ function App() {
       await flush()
       tab(name)
       if (name === '导出中心') history(await api('exports'))
-      if (name === '模型中心') catalog(await api('models/catalog'))
     })
   }
   useEffect(() => {
@@ -403,7 +403,14 @@ function App() {
                       >
                         文本导入
                       </button>
-                      <button onClick={() => modal('配音设置')}>
+                      <button
+                        onClick={() =>
+                          run(async () => {
+                            catalog(await api('models/catalog'))
+                            modal('配音设置')
+                          })
+                        }
+                      >
                         配音设置
                       </button>
                     </div>
@@ -659,28 +666,15 @@ function App() {
           </section>
         )}
         {page === '模型中心' && (
-          <section>
-            <h2>本机配音引擎</h2>
-            <p>手动音频可直接使用。点击台词右上角的音频时长可替换文件。</p>
-            {engines.map((e) => (
-              <div key={e.id} className="row pad">
-                <strong>{e.title}</strong>
-                <span>{e.status}</span>
-                {e.running && (
-                  <button
-                    onClick={() =>
-                      run(async () => {
-                        await api('models/' + e.id + '/unload', 'POST')
-                        catalog(await api('models/catalog'))
-                      })
-                    }
-                  >
-                    释放显存
-                  </button>
-                )}
-              </div>
-            ))}
-          </section>
+          <Models
+            characters={chars}
+            run={run}
+            configure={configure}
+            engines={engines}
+            catalog={catalog}
+            defaultMirror={settings?.mirror ?? 'auto'}
+            workshop={() => go('角色工坊')}
+          />
         )}
         {page === '导出中心' && (
           <section>
@@ -967,14 +961,35 @@ function App() {
               <div className="stack">
                 <select
                   value={p.engine_id}
-                  onChange={(e) => edit({ engine_id: e.target.value })}
+                  onChange={(e) => {
+                    const count = p.lines.filter(
+                      (l) => l.audio_source === 'tts',
+                    ).length
+                    if (
+                      !count ||
+                      confirm(
+                        '切换配音引擎会影响 ' +
+                          count +
+                          ' 句台词。手动音频会保留，是否继续？',
+                      )
+                    )
+                      edit({ engine_id: e.target.value })
+                  }}
                 >
                   <option value="manual">手动上传音频</option>
-                  <option value="gpt_sovits_v5">GPT-SoVITS V5 Turbo</option>
-                  <option value="voxcpm2">VoxCPM2</option>
+                  {engines.map((e) => (
+                    <option
+                      key={e.id}
+                      value={e.id}
+                      disabled={e.status !== 'ready'}
+                    >
+                      {e.title}
+                      {e.status !== 'ready' ? ' · 未验证' : ''}
+                    </option>
+                  ))}
                 </select>
                 <p>
-                  在角色工坊添加已授权的参考音色后，可以合成未配音的台词。手动上传的音频会保留。
+                  请先到模型中心关联引擎并试音，再为角色添加已授权的参考音色。手动上传的音频会保留。
                 </p>
                 <button onClick={() => modal('')}>完成</button>
               </div>

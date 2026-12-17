@@ -594,3 +594,28 @@ article textarea {
     grid-template-columns: 1fr;
   }
 }
+.modelGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 335px), 1fr));
+  gap: 16px;
+}
+.models .wrap {
+  margin: 10px 0;
+}
+.models .modelPath {
+  font-size: 12px;
+  color: var(--soft);
+  overflow-wrap: anywhere;
+}
+.models details {
+  color: #bcb0e9;
+  font-size: 13px;
+}
+.models progress {
+  width: 100%;
+  margin-bottom: 10px;
+  accent-color: #79dacb;
+}
+.models select {
+  max-width: 100%;
+}

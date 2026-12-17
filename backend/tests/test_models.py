@@ -149,9 +149,12 @@ class Tasks(unittest.IsolatedAsyncioTestCase):
             key = self.api.start(ENGINE, proxy="http://secret:pwd@localhost")["job_id"]
             self.assertEqual(self.cli.start(ENGINE)["job_id"], key)
             self.assertNotIn("secret", self.cli.path(key).read_text())
-            self.cli.cancel(key)
+            cancelling = self.cli.cancel(key)
             await asyncio.wait_for(self.api.tasks[key], 2)
             self.assertEqual(self.cli.current(key)["state"], "cancelled")
+            self.assertGreater(
+                self.cli.current(key)["event_id"], cancelling["event_id"]
+            )
             with self.assertRaises(HTTPException):
                 self.api.start(ENGINE, resume=key)
             self.assertFalse(self.store.path("settings").exists())

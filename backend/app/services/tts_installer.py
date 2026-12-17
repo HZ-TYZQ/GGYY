@@ -434,12 +434,14 @@ class Installer:
             if not task.cancelling():
                 task.cancel()
             await asyncio.gather(task, return_exceptions=True)
-            cancelled = self.read(key)["state"] == "cancelling"
-            self.save(
-                job,
-                state="cancelled" if cancelled else "paused",
-                stage="已取消" if cancelled else "安装中断，已保留文件",
-            )
+            with self.guard:
+                latest = self.read(key)
+                cancelled = latest["state"] == "cancelling"
+                self.save(
+                    latest,
+                    state="cancelled" if cancelled else "paused",
+                    stage="已取消" if cancelled else "安装中断，已保留文件",
+                )
         except Exception as exc:
             retry = isinstance(exc, (net.Paused, OSError, httpx.HTTPError))
             detail = (
@@ -450,8 +452,9 @@ class Installer:
                 else "请检查安装文件、磁盘及网络"
             )
             with self.guard:
-                if self.read(key)["state"] == "cancelling":
-                    self.save(job, state="cancelled", stage="已取消")
+                latest = self.read(key)
+                if latest["state"] == "cancelling":
+                    self.save(latest, state="cancelled", stage="已取消")
                 else:
                     self.save(
                         job,
