@@ -56,7 +56,10 @@ class PlatformTests(unittest.TestCase):
             finally:
                 server.shutdown()
                 thread.join()
-        self.assertEqual(instance.check_port(port, data), "free")
+        with patch.object(
+            instance.socket, "create_connection", side_effect=TimeoutError
+        ):
+            self.assertEqual(instance.check_port(port, data), "free")
 
     def test_release_launchers_are_self_contained(self):
         for script in ("start.sh", "scripts/bootstrap.sh", "scripts/install_tts.sh"):

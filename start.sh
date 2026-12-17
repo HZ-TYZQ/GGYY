@@ -44,7 +44,7 @@ for _ in $(seq 1 60); do
   if ! kill -0 "$SERVER_PID" 2>/dev/null; then
     break
   fi
-  if [[ "$(check_port_or_existing "$STUDIO_PYTHON" "$GGYY_PORT")" == studio ]]; then
+  if [[ "$(check_port_or_existing "$STUDIO_PYTHON" "$GGYY_PORT" --starting)" == studio ]]; then
     READY=1
     break
   fi

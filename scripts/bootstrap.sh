@@ -300,7 +300,7 @@ prepare_backend_python() {
 }
 
 check_port_or_existing() {
-  "$1" "$ROOT_DIR/backend/app/instance.py" "$2"
+  "$1" "$ROOT_DIR/backend/app/instance.py" "${@:2}"
 }
 
 open_browser() {

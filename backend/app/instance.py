@@ -16,12 +16,30 @@ def instance_id(data):
     return hashlib.sha256("\0".join(paths).encode("utf-8")).hexdigest()
 
 
-def check_port(port, data):
+def can_listen(address):
+    # Windows may time out before it reports WSAECONNREFUSED on an idle port.
+    # Check whether we can listen, without reusing any existing listener.
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        if os.name == "nt":
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        else:
+            # Match uvicorn's reuse of recently closed connections on Unix.
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            probe.bind(address)
+            probe.listen(1)
+        except OSError:
+            return False
+        return True
+
+
+def check_port(port, data, *, starting=False):
+    address = ("127.0.0.1", port)
+    if not starting and can_listen(address):
+        return "free"
     # Connect directly to loopback. Never use a proxy or follow redirects.
     try:
-        sock = socket.create_connection(("127.0.0.1", port), timeout=1.5)
-    except ConnectionRefusedError:
-        return "free"
+        sock = socket.create_connection(address, timeout=1.5)
     except OSError:
         return "occupied"
     conn = http.client.HTTPConnection("127.0.0.1", port, timeout=1.5)
@@ -46,4 +64,10 @@ def check_port(port, data):
 
 
 if __name__ == "__main__":
-    print(check_port(int(sys.argv[1]), os.getenv("GGYY_DATA_DIR") or ROOT / "data"))
+    print(
+        check_port(
+            int(sys.argv[1]),
+            os.getenv("GGYY_DATA_DIR") or ROOT / "data",
+            starting="--starting" in sys.argv[2:],
+        )
+    )

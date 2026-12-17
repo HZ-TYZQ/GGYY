@@ -257,7 +257,7 @@ foreach ($entry in @("index.html", "render-stage.html", "slot.html", "live2dcubi
 
 $py = Prepare-BackendPython
 function Test-StudioHealth {
-    $state = & $py (Join-Path $RootDir "backend\app\instance.py") "$Port"
+    $state = & $py (Join-Path $RootDir "backend\app\instance.py") "$Port" @args
     if ($LASTEXITCODE -ne 0) { throw "无法检查服务端口 $Port" }
     return $state
 }
@@ -277,7 +277,7 @@ try {
     $ready = $false
     for ($i = 0; $i -lt 60; $i++) {
         if ($proc.HasExited) { break }
-        if ((Test-StudioHealth) -eq "studio") {
+        if ((Test-StudioHealth --starting) -eq "studio") {
             $ready = $true
             break
         }
