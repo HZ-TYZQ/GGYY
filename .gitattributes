@@ -1,0 +1,4 @@
+# Keep the bytes used by manifest SHA-256 checks stable across checkouts.
+backend/engine_registry/*.lock text eol=lf
+backend/backend.lock text eol=lf
+*.sh text eol=lf

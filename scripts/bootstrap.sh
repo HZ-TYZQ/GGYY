@@ -225,14 +225,6 @@ prepare_backend_python() {
     return 0
   fi
 
-  # Optional developer fallback inside for-agents container when .venv is absent and GGYY_STANDALONE!=1
-  if [[ "${GGYY_STANDALONE:-0}" != "1" && -x "/root/workspace/gpt-sovits-v5/.venv/bin/python" ]]; then
-    if /root/workspace/gpt-sovits-v5/.venv/bin/python -c "import fastapi, uvicorn, soundfile, scipy, websockets, httpx, filelock" >/dev/null 2>&1; then
-      STUDIO_PYTHON="/root/workspace/gpt-sovits-v5/.venv/bin/python"
-      return 0
-    fi
-  fi
-
   ensure_uv
 
   while true; do
@@ -308,26 +300,7 @@ prepare_backend_python() {
 }
 
 check_port_or_existing() {
-  local py="$1" port="$2"
-  "$py" - "$port" <<'PY'
-import json, socket, sys, urllib.request
-
-port = int(sys.argv[1])
-opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-try:
-    with opener.open(f"http://127.0.0.1:{port}/api/system/health", timeout=1.5) as resp:
-        data = json.loads(resp.read().decode("utf-8", "ignore"))
-        if data.get("service") == "ggyy-studio" and data.get("ready"):
-            sys.exit(10)
-except Exception:
-    pass
-
-with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-    s.settimeout(0.5)
-    if s.connect_ex(("127.0.0.1", port)) == 0:
-        sys.exit(20)
-sys.exit(0)
-PY
+  "$1" "$ROOT_DIR/backend/app/instance.py" "$2"
 }
 
 open_browser() {

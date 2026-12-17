@@ -4,17 +4,6 @@ ROOT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
 cd -- "$ROOT_DIR"
 export GGYY_PORT="${GGYY_PORT:-8765}"
 
-# Host-to-container developer shortcut when running outside podman container
-if [[ "${GGYY_STANDALONE:-0}" != "1" ]] && command -v podman >/dev/null 2>&1 && podman container exists for-agents; then
-  if [[ "$(podman inspect -f '{{.State.Running}}' for-agents)" != true ]]; then
-    podman start for-agents
-  fi
-  if [[ ! -s frontend/dist/index.html || ! -f frontend/dist/live2dcubismcore.min.js ]]; then
-    podman exec -w /root/Projects/GGYY_LLMLive2D for-agents bash scripts/build_frontend.sh
-  fi
-  exec python3 scripts/podman_studio.py
-fi
-
 # Verify frontend three entries + Cubism Core
 if [[ ! -s frontend/dist/index.html || ! -s frontend/dist/render-stage.html || ! -s frontend/dist/slot.html || ! -f frontend/dist/live2dcubismcore.min.js ]]; then
   if [[ -f scripts/build_frontend.sh ]] && command -v pnpm >/dev/null 2>&1; then
@@ -29,16 +18,13 @@ fi
 source "$ROOT_DIR/scripts/bootstrap.sh"
 prepare_backend_python
 
-set +e
-check_port_or_existing "$STUDIO_PYTHON" "$GGYY_PORT"
-PORT_STATE=$?
-set -e
+PORT_STATE="$(check_port_or_existing "$STUDIO_PYTHON" "$GGYY_PORT")"
 URL="http://127.0.0.1:$GGYY_PORT"
-if [[ "$PORT_STATE" -eq 10 ]]; then
+if [[ "$PORT_STATE" == studio ]]; then
   printf 'GGYY Studio 已在运行：%s\n' "$URL"
   open_browser "$URL"
   exit 0
-elif [[ "$PORT_STATE" -eq 20 ]]; then
+elif [[ "$PORT_STATE" != free ]]; then
   printf '错误：端口 %s 已被其他程序占用（未终止既有程序）。请通过 GGYY_PORT=8766 ./start.sh 更换端口。\n' "$GGYY_PORT" >&2
   exit 1
 fi
@@ -58,11 +44,7 @@ for _ in $(seq 1 60); do
   if ! kill -0 "$SERVER_PID" 2>/dev/null; then
     break
   fi
-  set +e
-  check_port_or_existing "$STUDIO_PYTHON" "$GGYY_PORT"
-  st=$?
-  set -e
-  if [[ "$st" -eq 10 ]]; then
+  if [[ "$(check_port_or_existing "$STUDIO_PYTHON" "$GGYY_PORT")" == studio ]]; then
     READY=1
     break
   fi

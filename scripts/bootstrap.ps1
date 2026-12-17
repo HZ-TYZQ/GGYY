@@ -127,7 +127,7 @@ function Invoke-UvClean {
         [Environment]::SetEnvironmentVariable($kv.Key, $kv.Value, "Process")
     }
     try {
-        & $UvExe @Arguments
+        & $UvExe @Arguments | Out-Host
         return ($LASTEXITCODE -eq 0)
     } finally {
         foreach ($k in $clearKeys) {
@@ -226,22 +226,6 @@ function Prepare-BackendPython {
     }
 }
 
-function Test-StudioHealth {
-    param([int]$CheckPort)
-    try {
-        $resp = Invoke-RestMethod -Uri "http://127.0.0.1:$CheckPort/api/system/health" -TimeoutSec 2 -NoProxy
-        if ($resp.service -eq "ggyy-studio" -and $resp.ready -eq $true) { return "studio" }
-    } catch {}
-    $client = New-Object System.Net.Sockets.TcpClient
-    try {
-        $iar = $client.BeginConnect("127.0.0.1", $CheckPort, $null, $null)
-        if ($iar.AsyncWaitHandle.WaitOne(400, $false) -and $client.Connected) { return "occupied" }
-    } catch {} finally {
-        $client.Close()
-    }
-    return "free"
-}
-
 if ($Mode -eq "cli") {
     $py = Prepare-BackendPython
     & $py -m backend.app.install_tts @CliArgs
@@ -256,7 +240,13 @@ foreach ($entry in @("index.html", "render-stage.html", "slot.html", "live2dcubi
     }
 }
 
-$portState = Test-StudioHealth -CheckPort $Port
+$py = Prepare-BackendPython
+function Test-StudioHealth {
+    $state = & $py (Join-Path $RootDir "backend\app\instance.py") "$Port"
+    if ($LASTEXITCODE -ne 0) { throw "无法检查服务端口 $Port" }
+    return $state
+}
+$portState = Test-StudioHealth
 if ($portState -eq "studio") {
     Write-Host "GGYY Studio 已在运行：http://127.0.0.1:$Port"
     if ($env:GGYY_NO_BROWSER -ne "1") { Start-Process "http://127.0.0.1:$Port" }
@@ -266,14 +256,13 @@ if ($portState -eq "studio") {
     exit 1
 }
 
-$py = Prepare-BackendPython
 Write-Host "正在启动 GGYY Live2D Studio 服务 (http://127.0.0.1:$Port)…"
 $proc = Start-Process -FilePath $py -ArgumentList @("-m", "uvicorn", "backend.app.main:app", "--host", "127.0.0.1", "--port", "$Port") -NoNewWindow -PassThru
 try {
     $ready = $false
     for ($i = 0; $i -lt 60; $i++) {
         if ($proc.HasExited) { break }
-        if ((Test-StudioHealth -CheckPort $Port) -eq "studio") {
+        if ((Test-StudioHealth) -eq "studio") {
             $ready = $true
             break
         }

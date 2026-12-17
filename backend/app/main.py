@@ -11,6 +11,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from .instance import instance_id
 from .schemas import Character, Project, Settings, Voice, check_id, uid
 from .services import (
     cdp,
@@ -81,7 +82,11 @@ def create_app(data=None):
 
     @app.get("/api/system/health")
     def health():
-        return {"ready": True, "service": "ggyy-studio"}
+        return {
+            "ready": True,
+            "service": "ggyy-studio",
+            "instance": instance_id(store.base),
+        }
 
     @app.get("/api/session")
     def session():

@@ -19,10 +19,8 @@ from ..store import ROOT, require
 
 REGISTRY = ROOT / "backend/engine_registry"
 EXTERNAL = {
-    "gpt_sovits_v5": Path(
-        os.getenv("GGYY_SOVITS_DIR", "/root/workspace/gpt-sovits-v5")
-    ),
-    "voxcpm2": Path(os.getenv("GGYY_VOXCPM_DIR", "/root/workspace/voxcpm2")),
+    "gpt_sovits_v5": Path(os.getenv("GGYY_SOVITS_DIR", ROOT / "gpt-sovits-v5")),
+    "voxcpm2": Path(os.getenv("GGYY_VOXCPM_DIR", ROOT / "voxcpm2")),
     "indextts_25": Path(os.getenv("GGYY_INDEXTTS_DIR", ROOT / "index-tts")),
 }
 ENGINES = {key: json.loads((REGISTRY / f"{key}.json").read_bytes()) for key in EXTERNAL}
