@@ -36,6 +36,21 @@ $PypiCn1 = "https://pypi.tuna.tsinghua.edu.cn/simple"
 $PypiCn2 = "https://mirrors.aliyun.com/pypi/simple"
 $PypiGlobal = "https://pypi.org/simple"
 
+function Get-StudioSha256 {
+    param([string]$Path)
+    $stream = [System.IO.File]::OpenRead($Path)
+    try {
+        $sha = [System.Security.Cryptography.SHA256]::Create()
+        try {
+            return [BitConverter]::ToString($sha.ComputeHash($stream)).Replace("-", "").ToLowerInvariant()
+        } finally {
+            $sha.Dispose()
+        }
+    } finally {
+        $stream.Dispose()
+    }
+}
+
 function Test-Writable {
     try {
         New-Item -ItemType Directory -Force -Path (Join-Path $DataDir "tmp") | Out-Null
@@ -77,7 +92,7 @@ function Ensure-Uv {
                 $iwrParams = @{ Uri = $c.Url; OutFile = $tmpPkg; UseBasicParsing = $true; TimeoutSec = 180 }
                 if ($ProxyUrl) { $iwrParams["Proxy"] = $ProxyUrl }
                 Invoke-WebRequest @iwrParams
-                $actual = (Get-FileHash -LiteralPath $tmpPkg -Algorithm SHA256).Hash.ToLowerInvariant()
+                $actual = Get-StudioSha256 $tmpPkg
                 if ($actual -ne $c.Sha) {
                     Write-Warning "下载文件 SHA-256 校验不符，已丢弃并切换下一来源。"
                     continue
@@ -152,7 +167,7 @@ function Prepare-BackendPython {
         Write-Error "错误：缺少后端锁文件 $LockFile。"
         exit 1
     }
-    $lockSha = (Get-FileHash -LiteralPath $LockFile -Algorithm SHA256).Hash.ToLowerInvariant()
+    $lockSha = Get-StudioSha256 $LockFile
     if ($lockSha -ne $ExpectedLockSha) {
         Write-Error "错误：后端锁文件摘要不符（$LockFile），请重新解压完整交付包。"
         exit 1
