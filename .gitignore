@@ -89,3 +89,12 @@ Thumbs.db
 *.swp
 *.swo
 *~
+
+# Studio runtime files
+/data/*
+!/data/.gitkeep
+/bin/
+/frontend/public/live2dcubismcore.min.js
+
+# Local PoC archive (recoverable from ad44587)
+Legacy/
